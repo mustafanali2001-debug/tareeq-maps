@@ -1,0 +1,58 @@
+name: Build Tareeq Maps APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Extract Flutter project from ZIP
+        run: |
+          python3 - << 'PY'
+          import zipfile
+          with zipfile.ZipFile("tareeq_maps_flutter.zip") as z:
+              for m in z.namelist():
+                  if not m.startswith(".github/"):
+                      z.extract(m, ".")
+          PY
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.5'
+          channel: 'stable'
+
+      - name: Generate Android files & permissions
+        run: |
+          flutter create . --platforms=android --org iq.tareeq --project-name tareeq_maps
+          python3 - << 'PY'
+          from pathlib import Path
+          p = Path("android/app/src/main/AndroidManifest.xml")
+          t = p.read_text(encoding="utf-8")
+          perms = (
+              '    <uses-permission android:name="android.permission.INTERNET" />\n'
+              '    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n'
+              '    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n'
+          )
+          if "ACCESS_FINE_LOCATION" not in t:
+              p.write_text(t.replace("<application", perms + "    <application", 1), encoding="utf-8")
+          PY
+
+      - name: Build Android APK
+        run: |
+          flutter pub get
+          flutter build apk --debug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tareeq-maps-android-apk
+          path: build/app/outputs/flutter-apk/app-debug.apk
