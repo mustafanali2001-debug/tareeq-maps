@@ -15,10 +15,14 @@ jobs:
         run: |
           python3 - << 'PY'
           import zipfile
+          from pathlib import Path
           with zipfile.ZipFile("tareeq_maps_flutter.zip") as z:
               for m in z.namelist():
                   if not m.startswith(".github/"):
                       z.extract(m, ".")
+          pub = Path("pubspec.yaml")
+          lines = [l for l in pub.read_text(encoding="utf-8").splitlines() if "intl:" not in l]
+          pub.write_text("\n".join(lines) + "\n", encoding="utf-8")
           PY
 
       - uses: actions/setup-java@v4
@@ -28,7 +32,6 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.24.5'
           channel: 'stable'
 
       - name: Generate Android files & permissions
