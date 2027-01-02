@@ -398,7 +398,7 @@
     <button class="menu-item" id="mSettings">⚙️ إعدادات السائق</button>
     <button class="menu-item" id="mDialect">🗣️ اللهجة: عراقية</button>
     <button class="menu-item" id="mResetIraq">🗺️ عرض العراق بالكامل</button>
-    <div style="padding:6px 12px; font-size:11px; color:#64748B; text-align:center;">طريق PWA v14</div>
+    <div style="padding:6px 12px; font-size:11px; color:#64748B; text-align:center;">طريق PWA v15</div>
   </div>
 
   <!-- Floating Side Buttons -->
@@ -424,7 +424,7 @@
     (() => {
       'use strict';
 
-      const APP_VERSION = 'v14';
+      const APP_VERSION = 'v15';
       const DEFAULT_DB_URL = 'https://tareeq-maps-default-rtdb.firebaseio.com';
       const IRAQ_CENTER = [43.6793, 33.2232]; // [lng, lat]
 
@@ -535,6 +535,8 @@
         heading: 0,
         streetLabel: 'خريطة العراق — اضغط 🎯 لتحديد موقعك',
         lastGeoAt: 0,
+        zoomingUntil: 0,
+        pendingZoomToUser: false,
         droppedPin: null, // { lat, lng, label }
         pickingMode: false,
         routeOptions: [],
@@ -633,7 +635,7 @@
       mapEl.addEventListener('touchmove', (e) => {
         if (!lpStart || !e.touches.length) return;
         const t = e.touches[0];
-        if (Math.hypot(t.clientX - lpStart.x, t.clientY - lpStart.y) > 12) {
+        if (Math.hypot(t.clientX - lpStart.x, t.clientY - lpStart.y) > 18) {
           clearTimeout(lpTimer);
           lpStart = null;
         }
@@ -658,12 +660,14 @@
         if (lpFired) { lpFired = false; return; }
         if (Date.now() - lastPoiTapAt < 350) return;
         closeMenu();
+        document.getElementById('searchResults').classList.remove('open');
         if (state.pickingMode) {
           map.easeTo({ center: [e.lngLat.lng, e.lngLat.lat], duration: 250 });
           return;
         }
-        if (state.activeRoute) return;
-        dropPinAt(e.lngLat.lat, e.lngLat.lng);
+        if (state.droppedPin) {
+          clearDroppedPin();
+        }
       });
 
       // Helper: Distance in meters (Haversine)
@@ -811,13 +815,24 @@
           userMarker.setLngLat([lng, lat]);
         }
 
-        if (first || jump || state.followUser) {
-          map.easeTo({
+        const forceZoom = first || jump || state.pendingZoomToUser;
+        if (forceZoom) {
+          state.pendingZoomToUser = false;
+          state.zoomingUntil = Date.now() + 1000;
+          map.flyTo({
             center: [lng, lat],
-            zoom: (first || jump) ? 16.2 : map.getZoom(),
+            zoom: Math.max(map.getZoom(), 17.0),
             pitch: state.activeRoute ? 55 : 0,
             bearing: state.activeRoute ? state.heading : 0,
-            duration: first || jump ? 700 : 450
+            duration: 850
+          });
+        } else if (state.followUser && Date.now() >= state.zoomingUntil) {
+          map.easeTo({
+            center: [lng, lat],
+            zoom: state.activeRoute ? Math.max(map.getZoom(), 17.2) : map.getZoom(),
+            pitch: state.activeRoute ? 55 : 0,
+            bearing: state.activeRoute ? state.heading : 0,
+            duration: 450
           });
         }
 
@@ -954,6 +969,8 @@
           startGps(true);
           return;
         }
+        state.followUser = false;
+        updateLocateFab();
         state.dest = { name, lat, lng };
         state.routeOptions = [];
         state.activeRoute = null;
@@ -1036,9 +1053,15 @@
 
       function fitCoords(coords) {
         if (!coords.length) return;
+        state.followUser = false;
+        state.zoomingUntil = Date.now() + 1100;
         const bounds = new maplibregl.LngLatBounds(coords[0], coords[0]);
         for (const c of coords) bounds.extend(c);
-        map.fitBounds(bounds, { padding: { top: 140, bottom: 240, left: 40, right: 40 }, duration: 650 });
+        map.fitBounds(bounds, {
+          padding: { top: 135, bottom: 235, left: 42, right: 42 },
+          maxZoom: 17.2,
+          duration: 750
+        });
       }
 
       function beginNavigation() {
@@ -1053,7 +1076,14 @@
         state.followUser = true;
         drawRoutes();
         if (state.currentLoc) {
-          map.easeTo({ center: [state.currentLoc.lng, state.currentLoc.lat], zoom: 17, pitch: 55, duration: 700 });
+          state.zoomingUntil = Date.now() + 1100;
+          map.flyTo({
+            center: [state.currentLoc.lng, state.currentLoc.lat],
+            zoom: 17.5,
+            pitch: 55,
+            bearing: state.heading,
+            duration: 850
+          });
         }
         if (route.steps[state.stepIdx]) speak(route.steps[state.stepIdx].instr);
         updateNavBanner();
@@ -1676,10 +1706,19 @@
       document.getElementById('fabReport').onclick = () => openReportModal();
       document.getElementById('fabLocate').onclick = () => {
         state.followUser = true;
+        updateLocateFab();
         if (state.currentLoc) {
-          map.easeTo({ center: [state.currentLoc.lng, state.currentLoc.lat], zoom: 16.5, duration: 600 });
+          state.zoomingUntil = Date.now() + 1100;
+          map.flyTo({
+            center: [state.currentLoc.lng, state.currentLoc.lat],
+            zoom: 17.2,
+            pitch: state.activeRoute ? 55 : 0,
+            duration: 850
+          });
+        } else {
+          state.pendingZoomToUser = true;
+          startGps(true);
         }
-        startGps(true);
       };
 
       // Auto-updating Service Worker Registration
