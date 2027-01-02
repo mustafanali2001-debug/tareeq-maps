@@ -334,6 +334,56 @@
     }
     .menu-item:active { background: rgba(255, 255, 255, 0.1); }
 
+    /* Waze Circular Speedometer */
+    .speed-ring {
+      width: 52px; height: 52px; border-radius: 50%;
+      background: #0B1222; border: 2.5px solid #00D4FF;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      line-height: 1.05; flex-shrink: 0;
+      box-shadow: 0 0 14px rgba(0, 212, 255, 0.22);
+    }
+    .speed-ring.fast { border-color: #FF3B5C; box-shadow: 0 0 16px rgba(255, 59, 92, 0.35); }
+    .speed-ring .speed-val { font-size: 18px; font-weight: 800; }
+    .speed-ring .speed-unit { font-size: 9.5px; color: var(--muted); }
+
+    /* Selectable Rotating Vehicle Marker */
+    .vehicle-wrap {
+      width: 46px; height: 46px;
+      display: grid; place-items: center;
+      pointer-events: none;
+    }
+    .vehicle-rot {
+      width: 42px; height: 42px;
+      display: grid; place-items: center;
+      transition: transform 0.35s ease-out;
+      filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.55));
+    }
+
+    /* Waze-Style Live Proximity Alert Card */
+    .waze-alert {
+      display: none; flex-direction: column; gap: 10px;
+      background: #161F33; border: 1.5px solid #FF6B35;
+      border-radius: 20px; padding: 12px 14px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+      animation: alertIn 0.25s ease-out;
+    }
+    .waze-alert.open { display: flex; }
+    @keyframes alertIn {
+      0% { transform: translateY(-12px); opacity: 0; }
+      100% { transform: translateY(0); opacity: 1; }
+    }
+
+    /* Voice Search Listening Pulse */
+    .icon-btn.listening {
+      color: #FF3B5C !important;
+      background: rgba(255, 59, 92, 0.18);
+      animation: micPulse 1s infinite;
+    }
+    @keyframes micPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.1); }
+    }
+
     /* Toast */
     .toast {
       position: fixed; top: calc(var(--safe-top) + 114px); left: 50%;
@@ -377,11 +427,14 @@
         <button class="icon-btn" id="btnSearchGo" title="بحث"></button>
         <input id="searchInput" type="search" placeholder="إلى أين؟ ابحث عن مدينة، شارع، أو مكان..." autocomplete="off" />
         <button class="icon-btn" id="btnSearchClear" style="display:none;" title="مسح"></button>
+        <button class="icon-btn" id="btnVoiceSearch" title="بحث بالصوت"></button>
         <button class="icon-btn" id="btnMenu" title="القائمة"></button>
       </div>
       <div class="quick-strip" style="margin-top:8px;" id="quickStrip"></div>
       <div id="searchResults" class="search-results" style="margin-top:8px;"></div>
     </div>
+
+    <div id="wazeAlert" class="waze-alert"></div>
   </div>
 
   <!-- Dropdown Menu -->
@@ -392,7 +445,7 @@
     <button class="menu-item" id="mSettings"></button>
     <button class="menu-item" id="mDialect"></button>
     <button class="menu-item" id="mResetIraq"></button>
-    <div style="padding:6px 12px; font-size:11px; color:#64748B; text-align:center;">طريق PWA v16</div>
+    <div style="padding:6px 12px; font-size:11px; color:#64748B; text-align:center;">طريق PWA v17</div>
   </div>
 
   <!-- Floating Side Buttons -->
@@ -418,7 +471,7 @@
     (() => {
       'use strict';
 
-      const APP_VERSION = 'v16';
+      const APP_VERSION = 'v17';
       const DEFAULT_DB_URL = 'https://tareeq-maps-default-rtdb.firebaseio.com';
       const IRAQ_CENTER = [43.6793, 33.2232];
 
@@ -553,6 +606,7 @@
       const state = {
         dbUrl: localStorage.getItem('tareeq_db_url') || DEFAULT_DB_URL,
         styleKey: localStorage.getItem('tareeq_style') || 'streets',
+        vehicleId: localStorage.getItem('tareeq_vehicle') || 'arrow',
         voiceEnabled: localStorage.getItem('tareeq_voice') !== '0',
         iraqiVoice: localStorage.getItem('tareeq_iraqi') !== '0',
         driver: loadJson('tareeq_driver', {
@@ -594,7 +648,45 @@
       document.getElementById('navArrow').innerHTML = svgIc('arrowUp', 24, '#00D4FF');
       document.getElementById('btnSearchGo').innerHTML = svgIc('search', 19, '#94A3B8');
       document.getElementById('btnSearchClear').innerHTML = svgIc('close', 18, '#94A3B8');
+      document.getElementById('btnVoiceSearch').innerHTML = svgIc('mic', 19, '#00D4FF');
       document.getElementById('btnMenu').innerHTML = svgIc('more', 20, '#E2E8F0');
+
+      // Selectable Top-Down Vehicle SVG Icons (Waze / QiMAP style)
+      const VEHICLES = [
+        {
+          id: 'arrow', label: 'سهم ملاحة',
+          svg: `<svg width="38" height="38" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg"><circle cx="20" cy="20" r="17" fill="#0E1525" stroke="#00D4FF" stroke-width="2.5"/><path d="M20 7 L30 29 L20 24 L10 29 Z" fill="#00D4FF" stroke="#FFFFFF" stroke-width="1.5" stroke-linejoin="round"/></svg>`
+        },
+        {
+          id: 'sedan', label: 'صالون',
+          svg: `<svg width="34" height="42" viewBox="0 0 36 46" xmlns="http://www.w3.org/2000/svg"><rect x="7" y="4" width="22" height="38" rx="8" fill="#F8FAFC" stroke="#0E1525" stroke-width="2"/><rect x="10" y="13" width="16" height="9" rx="3" fill="#1E293B"/><rect x="11" y="29" width="14" height="6" rx="2" fill="#334155"/><rect x="9" y="5" width="5" height="2.5" rx="1" fill="#00D4FF"/><rect x="22" y="5" width="5" height="2.5" rx="1" fill="#00D4FF"/><rect x="9" y="39" width="5" height="2" rx="1" fill="#FF3B5C"/><rect x="22" y="39" width="5" height="2" rx="1" fill="#FF3B5C"/></svg>`
+        },
+        {
+          id: 'suv', label: 'دفع رباعي',
+          svg: `<svg width="36" height="44" viewBox="0 0 38 48" xmlns="http://www.w3.org/2000/svg"><rect x="6" y="4" width="26" height="40" rx="7" fill="#CBD5E1" stroke="#0E1525" stroke-width="2"/><rect x="10" y="12" width="18" height="8" rx="2.5" fill="#0F172A"/><rect x="10" y="23" width="18" height="14" rx="2.5" fill="#94A3B8"/><rect x="8" y="5" width="6" height="2.5" rx="1" fill="#F5C518"/><rect x="24" y="5" width="6" height="2.5" rx="1" fill="#F5C518"/><rect x="9" y="41" width="5" height="2" rx="1" fill="#FF3B5C"/><rect x="24" y="41" width="5" height="2" rx="1" fill="#FF3B5C"/></svg>`
+        },
+        {
+          id: 'pickup', label: 'بيك أب',
+          svg: `<svg width="34" height="44" viewBox="0 0 36 48" xmlns="http://www.w3.org/2000/svg"><rect x="7" y="4" width="22" height="40" rx="6" fill="#38BDF8" stroke="#0E1525" stroke-width="2"/><rect x="10" y="13" width="16" height="8" rx="2" fill="#0F172A"/><rect x="10" y="27" width="16" height="14" rx="2" fill="#1E293B"/><rect x="9" y="5" width="5" height="2.5" rx="1" fill="#FFFFFF"/><rect x="22" y="5" width="5" height="2.5" rx="1" fill="#FFFFFF"/></svg>`
+        },
+        {
+          id: 'taxi', label: 'تكسي',
+          svg: `<svg width="34" height="42" viewBox="0 0 36 46" xmlns="http://www.w3.org/2000/svg"><rect x="7" y="4" width="22" height="38" rx="8" fill="#F5C518" stroke="#0E1525" stroke-width="2"/><rect x="10" y="13" width="16" height="8" rx="2.5" fill="#0F172A"/><rect x="13" y="23" width="10" height="4" rx="1.5" fill="#FFFFFF" stroke="#0E1525" stroke-width="1"/><rect x="11" y="30" width="14" height="5" rx="2" fill="#334155"/><rect x="9" y="5" width="5" height="2.5" rx="1" fill="#FFFFFF"/><rect x="22" y="5" width="5" height="2.5" rx="1" fill="#FFFFFF"/></svg>`
+        }
+      ];
+
+      function getVehicleSvg(id) {
+        return (VEHICLES.find((v) => v.id === id) || VEHICLES[0]).svg;
+      }
+
+      function refreshUserVehicleMarker() {
+        if (!userMarker) return;
+        const rot = userMarker.getElement().querySelector('.vehicle-rot');
+        if (rot) {
+          rot.innerHTML = getVehicleSvg(state.vehicleId);
+          rot.style.transform = `rotate(${Math.round(state.heading)}deg)`;
+        }
+      }
       document.getElementById('fabLayers').innerHTML = svgIc('layers', 21);
       document.getElementById('fabVoice').innerHTML = svgIc(state.voiceEnabled ? 'volumeOn' : 'volumeOff', 21);
       document.getElementById('fabVoice').classList.toggle('active', state.voiceEnabled);
@@ -650,9 +742,36 @@
         } catch (_) {}
       }
 
+      function add3DBuildings() {
+        try {
+          if (state.styleKey === 'satellite') return;
+          if (map.getLayer('tareeq-3d-buildings')) return;
+          const style = map.getStyle();
+          if (!style || !style.layers) return;
+          const bldLayer = style.layers.find((l) => l['source-layer'] === 'building');
+          if (!bldLayer || !bldLayer.source) return;
+          const labelLayer = style.layers.find((l) => l.type === 'symbol' && l.layout && l.layout['text-field']);
+          const isDark = state.styleKey === 'dark';
+          map.addLayer({
+            id: 'tareeq-3d-buildings',
+            source: bldLayer.source,
+            'source-layer': 'building',
+            type: 'fill-extrusion',
+            minzoom: 14.5,
+            paint: {
+              'fill-extrusion-color': isDark ? '#1E293B' : '#CBD5E1',
+              'fill-extrusion-height': ['interpolate', ['linear'], ['zoom'], 14.5, 0, 15.2, ['coalesce', ['get', 'render_height'], 10]],
+              'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0],
+              'fill-extrusion-opacity': 0.72
+            }
+          }, labelLayer ? labelLayer.id : undefined);
+        } catch (_) {}
+      }
+
       map.on('style.load', () => {
         styleReady = true;
         applyArabicLabels();
+        add3DBuildings();
         drawRoutes();
       });
 
@@ -860,11 +979,15 @@
 
         if (!userMarker) {
           const el = document.createElement('div');
-          el.className = 'user-marker';
-          userMarker = new maplibregl.Marker({ element: el }).setLngLat([lng, lat]).addTo(map);
+          el.className = 'vehicle-wrap';
+          el.innerHTML = `<div class="vehicle-rot">${getVehicleSvg(state.vehicleId)}</div>`;
+          userMarker = new maplibregl.Marker({ element: el, rotationAlignment: 'map' })
+            .setLngLat([lng, lat])
+            .addTo(map);
         } else {
           userMarker.setLngLat([lng, lat]);
         }
+        refreshUserVehicleMarker();
 
         const forceZoom = first || jump || state.pendingZoomToUser;
         if (forceZoom) {
@@ -998,14 +1121,63 @@
         }
       }
 
+      let alertHideTimer = null;
+      function showWazeAlert(r, rt, distM) {
+        const box = document.getElementById('wazeAlert');
+        if (!box) return;
+        box.style.borderColor = rt.color;
+        box.innerHTML = `
+          <div class="hud-row">
+            <div class="poi-marker" style="width:40px; height:40px; background:${rt.color};">${svgIc(rt.icon, 20, '#FFFFFF')}</div>
+            <div class="street-box">
+              <div class="street-name" style="font-size:15px;">${rt.label} أمامك</div>
+              <div class="street-sub">يبعد ${formatDist(distM)}${r.note ? ' • ' + escapeHtml(r.note) : ''}</div>
+            </div>
+            <button class="icon-btn" id="btnAlertClose">${svgIc('close', 18, '#94A3B8')}</button>
+          </div>
+          <div class="btn-row" style="margin-top:0;">
+            <button class="btn btn-green btn-flex" id="btnAlertYes">${svgIc('thumbUp', 16, '#FFFFFF')}<span>موجود (+3)</span></button>
+            <button class="btn btn-red btn-flex" id="btnAlertNo">${svgIc('thumbDown', 16, '#FFFFFF')}<span>راح (+3)</span></button>
+          </div>
+        `;
+        box.classList.add('open');
+        clearTimeout(alertHideTimer);
+        alertHideTimer = setTimeout(() => box.classList.remove('open'), 15000);
+        document.getElementById('btnAlertClose').onclick = () => box.classList.remove('open');
+        document.getElementById('btnAlertYes').onclick = async () => {
+          box.classList.remove('open');
+          r.confirmCount = (r.confirmCount || 1) + 1;
+          try {
+            await fetch(`${cleanDbUrl()}/reports/${encodeURIComponent(r.id)}.json`, {
+              method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(r)
+            });
+          } catch (_) {}
+          await addDriverPoints(3, false);
+          toast('شكراً للتأكيد (+3 نقاط)');
+        };
+        document.getElementById('btnAlertNo').onclick = async () => {
+          box.classList.remove('open');
+          r.dismissCount = (r.dismissCount || 0) + 1;
+          if (r.dismissCount >= 2) {
+            state.reports = state.reports.filter((x) => x.id !== r.id);
+            renderPoiMarkers();
+            try { await fetch(`${cleanDbUrl()}/reports/${encodeURIComponent(r.id)}.json`, { method: 'DELETE' }); } catch (_) {}
+          }
+          await addDriverPoints(3, false);
+          toast('تم تحديث حالة البلاغ (+3 نقاط)');
+        };
+      }
+
       function checkNearbyReports(lat, lng) {
         for (const r of state.reports) {
           if (state.alertedIds.has(r.id)) continue;
-          if (distMeters(lat, lng, r.lat, r.lng) <= 500) {
+          const d = distMeters(lat, lng, r.lat, r.lng);
+          if (d <= 500) {
             state.alertedIds.add(r.id);
             const rt = REPORT_TYPES.find((t) => t.id === r.type) || REPORT_TYPES[0];
             speak(state.iraqiVoice ? rt.speech : `تنبيه: ${rt.label} أمامك`);
-            toast(`تنبيه: ${rt.label} قريب منك`);
+            showWazeAlert(r, rt, d);
+            break;
           }
         }
       }
@@ -1135,10 +1307,27 @@
             duration: 850
           });
         }
+        requestWakeLock();
         if (route.steps[state.stepIdx]) speak(route.steps[state.stepIdx].instr);
         updateNavBanner();
         renderBottomPanel();
       }
+
+      let wakeLockSentinel = null;
+      async function requestWakeLock() {
+        try {
+          if ('wakeLock' in navigator && !wakeLockSentinel) {
+            wakeLockSentinel = await navigator.wakeLock.request('screen');
+            wakeLockSentinel.addEventListener('release', () => { wakeLockSentinel = null; });
+          }
+        } catch (_) {}
+      }
+      function releaseWakeLock() {
+        try { if (wakeLockSentinel) { wakeLockSentinel.release(); wakeLockSentinel = null; } } catch (_) {}
+      }
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && state.activeRoute) requestWakeLock();
+      });
 
       function updateLiveNav(lat, lng) {
         const route = state.activeRoute;
@@ -1194,6 +1383,7 @@
         state.dest = null;
         if (destMarker) { destMarker.remove(); destMarker = null; }
         drawRoutes();
+        releaseWakeLock();
         map.easeTo({ pitch: 0, bearing: 0, duration: 400 });
         updateNavBanner();
         renderBottomPanel();
@@ -1412,7 +1602,7 @@
         const speedColor = state.speedKmh >= 100 ? '#FF3B5C' : '#FFFFFF';
         dock.innerHTML = `<div class="panel">
           <div class="hud-row">
-            <div class="speed-box">
+            <div class="speed-ring ${state.speedKmh >= 100 ? 'fast' : ''}">
               <div class="speed-val" style="color:${speedColor}">${Math.round(state.speedKmh)}</div>
               <div class="speed-unit">كم/س</div>
             </div>
@@ -1683,8 +1873,17 @@
       }
 
       function openSettingsModal() {
+        let chosenVehicle = state.vehicleId;
+        const vCards = VEHICLES.map((v) =>
+          `<button type="button" class="choice-card ${v.id === chosenVehicle ? 'selected' : ''}" data-vh="${v.id}" style="padding:8px 10px;">
+            <span style="display:grid; place-items:center; width:36px; height:36px;">${v.svg}</span>
+            <span style="font-size:12.5px; font-weight:700;">${v.label}</span>
+          </button>`
+        ).join('');
         openModal(`
           <div class="sheet-title"><span class="sheet-title-main">${svgIc('settings', 20, '#00D4FF')}<span>إعدادات السائق (${APP_VERSION})</span></span></div>
+          <label class="field-label">شكل مركبتك على الخريطة</label>
+          <div class="grid-2">${vCards}</div>
           <label class="field-label">اسمك على الخريطة</label>
           <input id="setDriverName" class="field-input" value="${escapeHtml(state.driver.name)}" />
           <label class="field-label">رابط Firebase Realtime Database</label>
@@ -1693,9 +1892,19 @@
             <button class="btn btn-cyan btn-flex" id="btnSaveSettings">${svgIc('check', 17, '#FFFFFF')}<span>حفظ الإعدادات</span></button>
           </div>
         `);
+        sheet.querySelectorAll('[data-vh]').forEach((b) => {
+          b.onclick = () => {
+            chosenVehicle = b.dataset.vh;
+            sheet.querySelectorAll('[data-vh]').forEach((x) => x.classList.remove('selected'));
+            b.classList.add('selected');
+          };
+        });
         document.getElementById('btnSaveSettings').onclick = async () => {
           const name = document.getElementById('setDriverName').value.trim() || 'سائق طريق';
           const url = document.getElementById('setDbUrl').value.trim() || DEFAULT_DB_URL;
+          state.vehicleId = chosenVehicle;
+          localStorage.setItem('tareeq_vehicle', chosenVehicle);
+          refreshUserVehicleMarker();
           state.driver.name = name;
           state.dbUrl = url;
           saveJson('tareeq_driver', state.driver);
@@ -1703,7 +1912,7 @@
           await addDriverPoints(0, false);
           closeModal();
           syncFirebase();
-          toast('تم حفظ الإعدادات');
+          toast('تم حفظ الإعدادات وتحديث مركبتك');
         };
       }
 
@@ -1733,6 +1942,33 @@
       const searchInput = document.getElementById('searchInput');
       searchInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') runSearch(searchInput.value); });
       document.getElementById('btnSearchGo').onclick = () => runSearch(searchInput.value);
+      const voiceBtn = document.getElementById('btnVoiceSearch');
+      voiceBtn.onclick = () => {
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR) {
+          toast('البحث الصوتي غير مدعوم في هذا المتصفح');
+          return;
+        }
+        try {
+          const rec = new SR();
+          rec.lang = 'ar-IQ';
+          rec.interimResults = false;
+          voiceBtn.classList.add('listening');
+          toast('تحدث الآن باسم المكان...');
+          rec.onresult = (ev) => {
+            const spoken = ev.results?.[0]?.[0]?.transcript || '';
+            if (spoken) {
+              searchInput.value = spoken;
+              runSearch(spoken);
+            }
+          };
+          rec.onerror = () => toast('لم ألتقط الصوت، حاول مرة أخرى');
+          rec.onend = () => voiceBtn.classList.remove('listening');
+          rec.start();
+        } catch (_) {
+          voiceBtn.classList.remove('listening');
+        }
+      };
       document.getElementById('btnSearchClear').onclick = () => {
         searchInput.value = '';
         document.getElementById('btnSearchClear').style.display = 'none';
