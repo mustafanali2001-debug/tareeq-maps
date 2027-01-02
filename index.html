@@ -9,6 +9,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>طريق — خرائط العراق الحية</title>
   <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;600;700;800&family=Vazirmatn:wght@400;600;700;800&display=swap" rel="stylesheet" />
@@ -390,12 +392,13 @@
 
   <!-- Dropdown Menu -->
   <div id="menuPopover" class="menu-popover">
+    <button class="menu-item" id="mInstall" style="display:none; color:#F5C518; font-weight:800;">📲 تثبيت التطبيق على الهاتف</button>
     <button class="menu-item" id="mGovs">🇮🇶 محافظات العراق (18)</button>
     <button class="menu-item" id="mLeaders">🏆 أبطال طريق (المتصدرون)</button>
     <button class="menu-item" id="mSettings">⚙️ إعدادات السائق</button>
     <button class="menu-item" id="mDialect">🗣️ اللهجة: عراقية</button>
     <button class="menu-item" id="mResetIraq">🗺️ عرض العراق بالكامل</button>
-    <div style="padding:6px 12px; font-size:11px; color:#64748B; text-align:center;">طريق PWA v12</div>
+    <div style="padding:6px 12px; font-size:11px; color:#64748B; text-align:center;">طريق PWA v14</div>
   </div>
 
   <!-- Floating Side Buttons -->
@@ -421,7 +424,7 @@
     (() => {
       'use strict';
 
-      const APP_VERSION = 'v12';
+      const APP_VERSION = 'v14';
       const DEFAULT_DB_URL = 'https://tareeq-maps-default-rtdb.firebaseio.com';
       const IRAQ_CENTER = [43.6793, 33.2232]; // [lng, lat]
 
@@ -1693,6 +1696,31 @@
             reg.update().catch(() => {});
           }).catch(() => {});
         });
+      }
+
+      // Native WebAPK Install Prompt
+      let deferredInstallPrompt = null;
+      const btnInstall = document.getElementById('mInstall');
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        if (btnInstall) btnInstall.style.display = 'flex';
+      });
+      if (btnInstall) {
+        btnInstall.onclick = async () => {
+          closeMenu();
+          if (!deferredInstallPrompt) {
+            toast('من قائمة Chrome (⋮) اختر "تثبيت التطبيق"');
+            return;
+          }
+          deferredInstallPrompt.prompt();
+          const res = await deferredInstallPrompt.userChoice;
+          if (res && res.outcome === 'accepted') {
+            btnInstall.style.display = 'none';
+            toast('جاري تثبيت تطبيق طريق على هاتفك...');
+          }
+          deferredInstallPrompt = null;
+        };
       }
 
       // Boot
