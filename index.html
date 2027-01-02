@@ -1,0 +1,1708 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" translate="no" class="notranslate">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0E1525" />
+  <meta name="google" content="notranslate" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>طريق — خرائط العراق الحية</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;600;700;800&family=Vazirmatn:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <style>
+    :root {
+      --bg: #0B101D;
+      --card: rgba(14, 21, 37, 0.96);
+      --card-solid: #0E1525;
+      --card-2: #172136;
+      --border: rgba(255, 255, 255, 0.12);
+      --text: #F8FAFC;
+      --muted: #94A3B8;
+      --gold: #F5C518;
+      --cyan: #00D4FF;
+      --blue: #1A73E8;
+      --red: #FF3B5C;
+      --orange: #FF6B35;
+      --green: #00E676;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: 'Vazirmatn', 'Noto Sans Arabic', system-ui, -apple-system, sans-serif;
+      user-select: none; -webkit-user-select: none;
+    }
+    #map {
+      position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1;
+    }
+    .maplibregl-ctrl-bottom-left, .maplibregl-ctrl-bottom-right {
+      bottom: calc(var(--safe-bottom) + 2px) !important;
+    }
+    .maplibregl-ctrl-attrib {
+      font-size: 10px !important;
+      background: rgba(14, 21, 37, 0.78) !important;
+      color: #cbd5e1 !important;
+      border-radius: 8px !important;
+    }
+    .maplibregl-ctrl-attrib a { color: #93c5fd !important; }
+
+    /* Top UI Overlay */
+    .top-overlay {
+      position: fixed;
+      top: calc(var(--safe-top) + 10px);
+      left: 12px; right: 12px;
+      z-index: 20;
+      display: flex; flex-direction: column; gap: 8px;
+      pointer-events: none;
+    }
+    .top-overlay > * { pointer-events: auto; }
+
+    .search-bar {
+      display: flex; align-items: center; gap: 6px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 6px 10px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38);
+    }
+    .search-bar input {
+      flex: 1; min-width: 0; border: none; outline: none; background: transparent;
+      color: var(--text); font-family: inherit; font-size: 15px; font-weight: 600;
+      padding: 6px 4px;
+    }
+    .search-bar input::placeholder { color: var(--muted); font-weight: 400; }
+    .icon-btn {
+      width: 36px; height: 36px; border-radius: 50%; border: none;
+      background: transparent; color: var(--text);
+      display: grid; place-items: center; cursor: pointer; font-size: 18px;
+      flex-shrink: 0;
+    }
+    .icon-btn:active { background: rgba(255, 255, 255, 0.12); }
+
+    /* Quick Strip */
+    .quick-strip {
+      display: flex; gap: 7px; overflow-x: auto; padding-bottom: 2px;
+      scrollbar-width: none; -ms-overflow-style: none;
+    }
+    .quick-strip::-webkit-scrollbar { display: none; }
+    .q-pill {
+      flex-shrink: 0; height: 36px; padding: 0 12px;
+      border-radius: 18px; border: 1px solid rgba(255, 255, 255, 0.18);
+      background: var(--card); color: var(--text);
+      display: inline-flex; align-items: center; gap: 6px;
+      font-family: inherit; font-size: 12.5px; font-weight: 700;
+      cursor: pointer; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+    }
+    .q-pill:active { transform: scale(0.96); }
+    .q-pill.gold {
+      background: var(--gold); color: #0B101D; border-color: var(--gold);
+    }
+
+    /* Search Results */
+    .search-results {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 20px; max-height: 46vh; overflow-y: auto;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+      display: none;
+    }
+    .search-results.open { display: block; }
+    .sr-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 12px 14px; border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      cursor: pointer;
+    }
+    .sr-item:last-child { border-bottom: none; }
+    .sr-item:active { background: rgba(255, 255, 255, 0.08); }
+    .sr-title { font-size: 13.5px; font-weight: 700; color: var(--text); }
+    .sr-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+    /* Nav Step Banner */
+    .nav-banner {
+      display: none; align-items: center; gap: 12px;
+      background: #0F2942; border: 1px solid rgba(0, 212, 255, 0.45);
+      border-radius: 22px; padding: 12px 14px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+    }
+    .nav-banner.open { display: flex; }
+    .nav-arrow {
+      width: 44px; height: 44px; border-radius: 14px;
+      background: rgba(0, 212, 255, 0.16); color: var(--cyan);
+      display: grid; place-items: center; font-size: 24px; flex-shrink: 0;
+    }
+    .nav-instr { font-size: 15px; font-weight: 800; line-height: 1.3; }
+    .nav-dist { font-size: 12.5px; color: var(--cyan); font-weight: 700; margin-top: 2px; }
+
+    /* Right/Left Side Floating Buttons */
+    .fab-col {
+      position: fixed;
+      left: 12px;
+      bottom: calc(var(--safe-bottom) + 112px);
+      z-index: 18;
+      display: flex; flex-direction: column; gap: 9px;
+    }
+    .fab {
+      width: 44px; height: 44px; border-radius: 14px;
+      background: var(--card); border: 1px solid var(--border);
+      color: var(--text); font-size: 20px;
+      display: grid; place-items: center; cursor: pointer;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.38);
+    }
+    .fab:active { transform: scale(0.93); }
+    .fab.active { border-color: var(--cyan); color: var(--cyan); }
+
+    /* Center Crosshair Picker */
+    .center-picker {
+      position: fixed; inset: 0; z-index: 15;
+      display: none; align-items: center; justify-content: center;
+      pointer-events: none;
+    }
+    .center-picker.open { display: flex; }
+    .picker-stack {
+      display: flex; flex-direction: column; align-items: center;
+      transform: translateY(-28px);
+    }
+    .picker-badge {
+      background: var(--card-solid); color: var(--gold);
+      border: 1.5px solid var(--gold); border-radius: 12px;
+      padding: 4px 10px; font-size: 12px; font-weight: 800;
+      margin-bottom: 4px; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+    }
+    .picker-pin {
+      font-size: 42px; line-height: 1;
+      filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.65));
+    }
+
+    /* Bottom Dock */
+    .bottom-dock {
+      position: fixed;
+      left: 12px; right: 12px;
+      bottom: calc(var(--safe-bottom) + 28px);
+      z-index: 20;
+    }
+    .panel {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 22px; padding: 12px 14px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.46);
+    }
+    .hud-row {
+      display: flex; align-items: center; gap: 12px;
+    }
+    .speed-box {
+      text-align: center; min-width: 48px; line-height: 1.15;
+    }
+    .speed-val { font-size: 19px; font-weight: 800; }
+    .speed-unit { font-size: 10.5px; color: var(--muted); }
+    .street-box {
+      flex: 1; min-width: 0;
+    }
+    .street-name {
+      font-size: 13.5px; font-weight: 700;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .street-sub {
+      font-size: 11px; color: var(--muted); margin-top: 2px;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .live-dot {
+      width: 9px; height: 9px; border-radius: 50%;
+      background: var(--green); flex-shrink: 0;
+    }
+    .live-dot.off { background: #64748B; }
+
+    /* Buttons */
+    .btn-row { display: flex; gap: 7px; margin-top: 10px; }
+    .btn {
+      border: none; border-radius: 14px; padding: 10px 12px;
+      font-family: inherit; font-size: 13px; font-weight: 800;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-flex { flex: 1; }
+    .btn-cyan { background: #00B4D8; color: #FFFFFF; }
+    .btn-gold { background: var(--gold); color: #0B101D; }
+    .btn-orange { background: var(--orange); color: #FFFFFF; }
+    .btn-green { background: #16A34A; color: #FFFFFF; }
+    .btn-red { background: #DC2626; color: #FFFFFF; }
+    .btn-ghost { background: rgba(255, 255, 255, 0.08); color: var(--text); }
+
+    .chips-row { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 8px; }
+    .route-chip {
+      padding: 6px 12px; border-radius: 12px; font-size: 12px; font-weight: 700;
+      border: 1px solid var(--border); background: rgba(255, 255, 255, 0.06);
+      color: var(--text); cursor: pointer;
+    }
+    .route-chip.active {
+      background: rgba(26, 115, 232, 0.28); border-color: #60A5FA; color: #BFDBFE;
+    }
+
+    /* Dropped Pin Marker (Native MapLibre HTML Marker) */
+    .dropped-pin-marker {
+      display: flex; flex-direction: column; align-items: center;
+      pointer-events: none;
+    }
+    .dropped-pin-svg {
+      width: 44px; height: 54px;
+      filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.55));
+      animation: pinDrop 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes pinDrop {
+      0% { transform: translateY(-22px) scale(0.8); opacity: 0; }
+      100% { transform: translateY(0) scale(1); opacity: 1; }
+    }
+
+    /* User Blue Dot Marker */
+    .user-marker {
+      width: 22px; height: 22px; border-radius: 50%;
+      background: #1A9CF0; border: 3.5px solid #FFFFFF;
+      box-shadow: 0 0 0 8px rgba(26, 156, 240, 0.26), 0 3px 8px rgba(0,0,0,0.4);
+    }
+
+    /* Place & Report Map Markers */
+    .poi-marker {
+      width: 32px; height: 32px; border-radius: 50%;
+      border: 2.5px solid #FFFFFF;
+      display: grid; place-items: center;
+      font-size: 15px; cursor: pointer;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Modal Sheet */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 40;
+      background: rgba(0, 0, 0, 0.58);
+      display: none; align-items: flex-end; justify-content: center;
+    }
+    .modal-backdrop.open { display: flex; }
+    .sheet {
+      width: 100%; max-width: 540px; max-height: 84vh; overflow-y: auto;
+      background: var(--card-solid);
+      border-top: 1px solid var(--border);
+      border-radius: 26px 26px 0 0;
+      padding: 12px 18px calc(var(--safe-bottom) + 22px);
+    }
+    .sheet-handle {
+      width: 44px; height: 5px; border-radius: 10px;
+      background: rgba(255, 255, 255, 0.22); margin: 0 auto 14px;
+    }
+    .sheet-title {
+      font-size: 18px; font-weight: 800; margin: 0 0 12px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .grid-2 {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px;
+    }
+    .grid-4 {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
+    }
+    .choice-card {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1.5px solid rgba(255, 255, 255, 0.12);
+      border-radius: 16px; padding: 11px 12px;
+      display: flex; align-items: center; gap: 9px;
+      color: var(--text); font-family: inherit; text-align: right;
+      cursor: pointer;
+    }
+    .choice-card.selected {
+      background: rgba(0, 212, 255, 0.16); border-color: var(--cyan);
+    }
+    .field-label {
+      display: block; font-size: 12.5px; color: var(--muted);
+      margin: 10px 0 5px; font-weight: 700;
+    }
+    .field-input {
+      width: 100%; border-radius: 14px; border: 1px solid var(--border);
+      background: var(--card-2); color: var(--text);
+      padding: 11px 12px; font-family: inherit; font-size: 14px; outline: none;
+    }
+    .field-input:focus { border-color: var(--gold); }
+
+    /* Popup Menu */
+    .menu-popover {
+      position: fixed; top: calc(var(--safe-top) + 60px); left: 16px;
+      z-index: 35; width: 210px;
+      background: var(--card-solid); border: 1px solid var(--border);
+      border-radius: 18px; padding: 6px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+      display: none;
+    }
+    .menu-popover.open { display: block; }
+    .menu-item {
+      width: 100%; border: none; background: transparent; color: var(--text);
+      font-family: inherit; font-size: 13.5px; font-weight: 600;
+      padding: 10px 12px; border-radius: 12px; text-align: right;
+      display: flex; align-items: center; gap: 10px; cursor: pointer;
+    }
+    .menu-item:active { background: rgba(255, 255, 255, 0.1); }
+
+    /* Toast */
+    .toast {
+      position: fixed; top: calc(var(--safe-top) + 114px); left: 50%;
+      transform: translateX(-50%);
+      z-index: 60; background: #1E293B; color: #FFFFFF;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      padding: 9px 16px; border-radius: 16px;
+      font-size: 13px; font-weight: 700; text-align: center;
+      max-width: 90vw; box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+      opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body translate="no" class="notranslate">
+  <div id="map"></div>
+
+  <!-- Center Crosshair Pin Picker -->
+  <div id="centerPicker" class="center-picker">
+    <div class="picker-stack">
+      <div class="picker-badge">حرّك الخريطة تحت الدبوس</div>
+      <div class="picker-pin">📍</div>
+    </div>
+  </div>
+
+  <!-- Top Bar & Quick Strip -->
+  <div class="top-overlay">
+    <div id="navBanner" class="nav-banner">
+      <div id="navArrow" class="nav-arrow">⬆️</div>
+      <div style="flex:1; min-width:0;">
+        <div id="navInstr" class="nav-instr">استمر للأمام</div>
+        <div id="navDist" class="nav-dist">بعد 0 م</div>
+      </div>
+    </div>
+
+    <div id="searchWrap">
+      <div class="search-bar">
+        <button class="icon-btn" id="btnSearchGo" title="بحث">🔍</button>
+        <input id="searchInput" type="search" placeholder="إلى أين؟ ابحث عن مدينة، شارع، أو مكان..." autocomplete="off" />
+        <button class="icon-btn" id="btnSearchClear" style="display:none;" title="مسح">✕</button>
+        <button class="icon-btn" id="btnMenu" title="القائمة">⋮</button>
+      </div>
+      <div class="quick-strip" style="margin-top:8px;" id="quickStrip"></div>
+      <div id="searchResults" class="search-results" style="margin-top:8px;"></div>
+    </div>
+  </div>
+
+  <!-- Dropdown Menu -->
+  <div id="menuPopover" class="menu-popover">
+    <button class="menu-item" id="mGovs">🇮🇶 محافظات العراق (18)</button>
+    <button class="menu-item" id="mLeaders">🏆 أبطال طريق (المتصدرون)</button>
+    <button class="menu-item" id="mSettings">⚙️ إعدادات السائق</button>
+    <button class="menu-item" id="mDialect">🗣️ اللهجة: عراقية</button>
+    <button class="menu-item" id="mResetIraq">🗺️ عرض العراق بالكامل</button>
+    <div style="padding:6px 12px; font-size:11px; color:#64748B; text-align:center;">طريق PWA v12</div>
+  </div>
+
+  <!-- Floating Side Buttons -->
+  <div class="fab-col">
+    <button class="fab" id="fabLayers" title="طبقات الخريطة">🗺️</button>
+    <button class="fab active" id="fabVoice" title="الصوت">🔊</button>
+    <button class="fab" id="fabReport" title="إضافة بلاغ">🚨</button>
+    <button class="fab" id="fabLocate" title="موقعي">🎯</button>
+  </div>
+
+  <!-- Bottom Dynamic Panel -->
+  <div class="bottom-dock" id="bottomDock"></div>
+
+  <!-- Reusable Bottom Sheet Modal -->
+  <div id="modalBackdrop" class="modal-backdrop">
+    <div class="sheet" id="modalSheet"></div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const APP_VERSION = 'v12';
+      const DEFAULT_DB_URL = 'https://tareeq-maps-default-rtdb.firebaseio.com';
+      const IRAQ_CENTER = [43.6793, 33.2232]; // [lng, lat]
+
+      // 18 Iraqi Governorates + Major Districts
+      const IRAQ_GOVS = [
+        { name: 'بغداد', parent: 'العاصمة', lat: 33.3152, lng: 44.3661 },
+        { name: 'البصرة', parent: 'جنوب العراق', lat: 30.5085, lng: 47.7804 },
+        { name: 'نينوى (الموصل)', parent: 'شمال العراق', lat: 36.3489, lng: 43.1577 },
+        { name: 'أربيل', parent: 'إقليم كردستان', lat: 36.1911, lng: 44.0092 },
+        { name: 'السليمانية', parent: 'إقليم كردستان', lat: 35.5613, lng: 45.4309 },
+        { name: 'دهوك', parent: 'إقليم كردستان', lat: 36.8669, lng: 42.9503 },
+        { name: 'كركوك', parent: 'شمال العراق', lat: 35.4681, lng: 44.3922 },
+        { name: 'ديالى (بعقوبة)', parent: 'شرق العراق', lat: 33.7486, lng: 44.6436 },
+        { name: 'خانقين', parent: 'ديالى', lat: 34.3481, lng: 45.3906 },
+        { name: 'الأنبار (الرمادي)', parent: 'غرب العراق', lat: 33.4258, lng: 43.2992 },
+        { name: 'النجف الأشرف', parent: 'الفرات الأوسط', lat: 32.0000, lng: 44.3360 },
+        { name: 'كربلاء المقدسة', parent: 'الفرات الأوسط', lat: 32.6160, lng: 44.0249 },
+        { name: 'بابل (الحلة)', parent: 'الفرات الأوسط', lat: 32.4637, lng: 44.4196 },
+        { name: 'واسط (الكوت)', parent: 'شرق العراق', lat: 32.5128, lng: 45.8182 },
+        { name: 'صلاح الدين (تكريت)', parent: 'وسط العراق', lat: 34.6158, lng: 43.6786 },
+        { name: 'ذي قار (الناصرية)', parent: 'جنوب العراق', lat: 31.0439, lng: 46.2573 },
+        { name: 'ميسان (العمارة)', parent: 'جنوب العراق', lat: 31.8359, lng: 47.1448 },
+        { name: 'المثنى (السماوة)', parent: 'جنوب العراق', lat: 31.3320, lng: 45.2944 },
+        { name: 'القادسية (الديوانية)', parent: 'الفرات الأوسط', lat: 31.9929, lng: 44.9255 },
+        { name: 'جلولاء', parent: 'ديالى', lat: 34.2817, lng: 45.1669 },
+        { name: 'المقدادية', parent: 'ديالى', lat: 33.9786, lng: 44.9369 },
+        { name: 'الفلوجة', parent: 'الأنبار', lat: 33.3491, lng: 43.7860 },
+        { name: 'سامراء', parent: 'صلاح الدين', lat: 34.1983, lng: 43.8742 },
+        { name: 'زاخو', parent: 'دهوك', lat: 37.1445, lng: 42.6872 },
+        { name: 'الزبير', parent: 'البصرة', lat: 30.3921, lng: 47.7017 }
+      ];
+
+      const PLACE_CATS = [
+        { id: 'fuel', label: 'محطة وقود', short: 'وقود', icon: '⛽', color: '#F59E0B', q: 'محطة وقود' },
+        { id: 'restaurant', label: 'مطعم / كافي', short: 'مطاعم', icon: '🍽️', color: '#EF4444', q: 'مطعم' },
+        { id: 'hospital', label: 'مستشفى / عيادة', short: 'مستشفيات', icon: '🏥', color: '#10B981', q: 'مستشفى' },
+        { id: 'pharmacy', label: 'صيدلية', short: 'صيدليات', icon: '💊', color: '#06B6D4', q: 'صيدلية' },
+        { id: 'payment', label: 'منفذ دفع / صيرفة', short: 'منافذ دفع', icon: '💳', color: '#F5C518', q: 'صيرفة' },
+        { id: 'shop', label: 'محل / تجاري', short: 'محلات', icon: '🏪', color: '#8B5CF6', q: 'سوق' },
+        { id: 'mosque', label: 'جامع / مسجد', short: 'جوامع', icon: '🕌', color: '#22C55E', q: 'جامع' },
+        { id: 'other', label: 'مكان آخر', short: 'أخرى', icon: '📍', color: '#3B82F6', q: '' }
+      ];
+
+      const REPORT_TYPES = [
+        { id: 'traffic', label: 'ازدحام شديد', icon: '🚗', color: '#EF4444', speech: 'اكو ازدحام گدامك، خفف السرعة' },
+        { id: 'checkpoint', label: 'سيطرة / تفتيش', icon: '🚧', color: '#F59E0B', speech: 'اكو سيطرة تفتيش گدامك' },
+        { id: 'accident', label: 'حادث سير', icon: '💥', color: '#DC2626', speech: 'انتبه، اكو حادث على الطريق گدامك' },
+        { id: 'camera', label: 'كاميرا / رادار', icon: '📷', color: '#06B6D4', speech: 'اكو كاميرا سرعة گدامك، التزم بالسرعة' },
+        { id: 'police', label: 'شرطة مرور', icon: '👮', color: '#3B82F6', speech: 'شرطة مرور گدامك' },
+        { id: 'hazard', label: 'حفرة / خطر', icon: '⚠️', color: '#F97316', speech: 'انتبه، اكو خطر أو حفرة بالطريق' },
+        { id: 'closed', label: 'طريق مغلق', icon: '⛔', color: '#B91C1C', speech: 'الطريق گدامك مغلق' }
+      ];
+
+      const MAP_STYLES = {
+        streets: { name: 'شوارع (عربي)', sub: 'خريطة مفتوحة حديثة', icon: '🗺️', url: 'https://tiles.openfreemap.org/styles/liberty' },
+        bright: { name: 'فاتح واضح', sub: 'مثالي للنهار', icon: '☀️', url: 'https://tiles.openfreemap.org/styles/bright' },
+        dark: { name: 'الوضع الليلي', sub: 'مريح للقيادة ليلاً', icon: '🌙', url: 'https://tiles.openfreemap.org/styles/dark' },
+        satellite: {
+          name: 'قمر صناعي', sub: 'صور جوية واضحة', icon: '🛰️',
+          url: {
+            version: 8,
+            sources: {
+              sat: {
+                type: 'raster',
+                tileSize: 256,
+                maxzoom: 18,
+                tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}']
+              }
+            },
+            layers: [{ id: 'sat', type: 'raster', source: 'sat' }]
+          }
+        }
+      };
+
+      // Persistent State
+      function loadJson(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch (_) {
+          return fallback;
+        }
+      }
+      function saveJson(key, val) {
+        try { localStorage.setItem(key, JSON.stringify(val)); } catch (_) {}
+      }
+
+      const state = {
+        dbUrl: localStorage.getItem('tareeq_db_url') || DEFAULT_DB_URL,
+        styleKey: localStorage.getItem('tareeq_style') || 'streets',
+        voiceEnabled: localStorage.getItem('tareeq_voice') !== '0',
+        iraqiVoice: localStorage.getItem('tareeq_iraqi') !== '0',
+        driver: loadJson('tareeq_driver', {
+          id: 'drv_' + Math.random().toString(36).slice(2, 10),
+          name: 'سائق طريق',
+          points: 0,
+          reportsCount: 0
+        }),
+        homeShortcut: loadJson('tareeq_home', null),
+        workShortcut: loadJson('tareeq_work', null),
+        places: loadJson('tareeq_places', []),
+        reports: loadJson('tareeq_reports', []),
+        isLiveSync: false,
+        hasGpsFix: false,
+        followUser: true,
+        currentLoc: null, // { lat, lng }
+        speedKmh: 0,
+        heading: 0,
+        streetLabel: 'خريطة العراق — اضغط 🎯 لتحديد موقعك',
+        lastGeoAt: 0,
+        droppedPin: null, // { lat, lng, label }
+        pickingMode: false,
+        routeOptions: [],
+        selectedRoute: 0,
+        activeRoute: null,
+        dest: null, // { lat, lng, name }
+        stepIdx: 0,
+        lastSpokenStep: -1,
+        remainingKm: 0,
+        remainingMin: 0,
+        distToStepM: 0,
+        alertedIds: new Set()
+      };
+      saveJson('tareeq_driver', state.driver);
+
+      // Enable RTL Arabic shaping plugin for MapLibre GL JS
+      if (typeof maplibregl !== 'undefined' && maplibregl.setRTLTextPlugin) {
+        try {
+          maplibregl.setRTLTextPlugin(
+            'https://unpkg.com/@mapbox/mapbox-gl-rtl-text@0.3.0/dist/mapbox-gl-rtl-text.js',
+            true
+          );
+        } catch (_) {}
+      }
+
+      // Create MapLibre Map
+      const map = new maplibregl.Map({
+        container: 'map',
+        style: MAP_STYLES[state.styleKey]?.url || MAP_STYLES.streets.url,
+        center: IRAQ_CENTER,
+        zoom: 5.5,
+        attributionControl: true
+      });
+
+      let userMarker = null;
+      let droppedMarker = null;
+      let destMarker = null;
+      let poiMarkers = [];
+      let styleReady = false;
+      let lastPoiTapAt = 0;
+
+      function applyArabicLabels() {
+        try {
+          const style = map.getStyle();
+          if (!style || !style.layers) return;
+          for (const layer of style.layers) {
+            if (layer.type !== 'symbol') continue;
+            if (layer.id.includes('shield')) continue;
+            if (/name|label|poi|place|road/i.test(layer.id)) {
+              map.setLayoutProperty(layer.id, 'text-field', [
+                'coalesce',
+                ['get', 'name:ar'],
+                ['get', 'name']
+              ]);
+            }
+          }
+        } catch (_) {}
+      }
+
+      map.on('style.load', () => {
+        styleReady = true;
+        applyArabicLabels();
+        drawRoutes();
+      });
+
+      map.on('dragstart', () => {
+        state.followUser = false;
+        updateLocateFab();
+      });
+
+      // Native Touch Long-Press + Single-Tap Pin Drop (works 100% on Android Chrome!)
+      let lpTimer = null;
+      let lpStart = null;
+      let lpFired = false;
+      const mapEl = map.getContainer();
+
+      mapEl.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1) {
+          clearTimeout(lpTimer);
+          return;
+        }
+        lpFired = false;
+        const t = e.touches[0];
+        lpStart = { x: t.clientX, y: t.clientY };
+        clearTimeout(lpTimer);
+        lpTimer = setTimeout(() => {
+          if (!lpStart) return;
+          const rect = mapEl.getBoundingClientRect();
+          const ll = map.unproject([lpStart.x - rect.left, lpStart.y - rect.top]);
+          lpFired = true;
+          if (navigator.vibrate) navigator.vibrate(25);
+          dropPinAt(ll.lat, ll.lng);
+        }, 480);
+      }, { passive: true });
+
+      mapEl.addEventListener('touchmove', (e) => {
+        if (!lpStart || !e.touches.length) return;
+        const t = e.touches[0];
+        if (Math.hypot(t.clientX - lpStart.x, t.clientY - lpStart.y) > 12) {
+          clearTimeout(lpTimer);
+          lpStart = null;
+        }
+      }, { passive: true });
+
+      mapEl.addEventListener('touchend', () => {
+        clearTimeout(lpTimer);
+        lpStart = null;
+      }, { passive: true });
+
+      mapEl.addEventListener('touchcancel', () => {
+        clearTimeout(lpTimer);
+        lpStart = null;
+      }, { passive: true });
+
+      map.on('contextmenu', (e) => {
+        e.preventDefault();
+        dropPinAt(e.lngLat.lat, e.lngLat.lng);
+      });
+
+      map.on('click', (e) => {
+        if (lpFired) { lpFired = false; return; }
+        if (Date.now() - lastPoiTapAt < 350) return;
+        closeMenu();
+        if (state.pickingMode) {
+          map.easeTo({ center: [e.lngLat.lng, e.lngLat.lat], duration: 250 });
+          return;
+        }
+        if (state.activeRoute) return;
+        dropPinAt(e.lngLat.lat, e.lngLat.lng);
+      });
+
+      // Helper: Distance in meters (Haversine)
+      function distMeters(lat1, lng1, lat2, lng2) {
+        const R = 6371000;
+        const dLat = (lat2 - lat1) * Math.PI / 180;
+        const dLng = (lng2 - lng1) * Math.PI / 180;
+        const a = Math.sin(dLat / 2) ** 2 +
+          Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+          Math.sin(dLng / 2) ** 2;
+        return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      }
+
+      function formatDist(m) {
+        return m >= 1000 ? `${(m / 1000).toFixed(1)} كم` : `${Math.round(m)} م`;
+      }
+
+      function toast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toast._t);
+        toast._t = setTimeout(() => el.classList.remove('show'), 2800);
+      }
+
+      function speak(text) {
+        if (!state.voiceEnabled || !('speechSynthesis' in window)) return;
+        try {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(text);
+          u.lang = 'ar';
+          u.rate = 0.98;
+          window.speechSynthesis.speak(u);
+        } catch (_) {}
+      }
+
+      // Drop Pin on Map
+      function makeTeardropPinEl() {
+        const wrap = document.createElement('div');
+        wrap.className = 'dropped-pin-marker';
+        wrap.innerHTML = `<svg class="dropped-pin-svg" viewBox="0 0 44 54" xmlns="http://www.w3.org/2000/svg">
+          <path d="M22 2C11.5 2 3 10.5 3 21c0 13.8 19 31 19 31s19-17.2 19-31C41 10.5 32.5 2 22 2z" fill="#F5C518" stroke="#FFFFFF" stroke-width="3"/>
+          <circle cx="22" cy="21" r="8" fill="#FF3B5C" stroke="#FFFFFF" stroke-width="2.5"/>
+        </svg>`;
+        return wrap;
+      }
+
+      async function dropPinAt(lat, lng) {
+        state.followUser = false;
+        updateLocateFab();
+        document.getElementById('searchResults').classList.remove('open');
+
+        const coords = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+        state.droppedPin = { lat, lng, label: coords };
+
+        if (droppedMarker) droppedMarker.remove();
+        droppedMarker = new maplibregl.Marker({ element: makeTeardropPinEl(), anchor: 'bottom' })
+          .setLngLat([lng, lat])
+          .addTo(map);
+
+        renderBottomPanel();
+
+        const addr = await reverseGeocode(lat, lng);
+        if (addr && state.droppedPin && state.droppedPin.lat === lat && state.droppedPin.lng === lng) {
+          state.droppedPin.label = addr;
+          renderBottomPanel();
+        }
+      }
+
+      function clearDroppedPin() {
+        state.droppedPin = null;
+        if (droppedMarker) {
+          droppedMarker.remove();
+          droppedMarker = null;
+        }
+        renderBottomPanel();
+      }
+
+      // Reverse Geocode (Nominatim)
+      async function reverseGeocode(lat, lng) {
+        try {
+          const r = await fetch(
+            `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&accept-language=ar`
+          );
+          if (!r.ok) return null;
+          const d = await r.json();
+          const a = d.address || {};
+          const parts = [a.road || a.neighbourhood || a.suburb, a.city || a.town || a.village || a.county, a.state]
+            .filter(Boolean);
+          const unique = [...new Set(parts)];
+          return unique.slice(0, 2).join(' • ') || d.display_name || null;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      // GPS Tracking
+      let watchId = null;
+      function startGps(fromTap = false) {
+        if (!('geolocation' in navigator)) {
+          toast('المتصفح لا يدعم تحديد الموقع (GPS)');
+          return;
+        }
+        if (fromTap) toast('جاري تحديد موقعك...');
+        navigator.geolocation.getCurrentPosition(
+          (pos) => onGpsUpdate(pos, true),
+          () => {
+            navigator.geolocation.getCurrentPosition(
+              (pos) => onGpsUpdate(pos, true),
+              (err) => {
+                if (fromTap) {
+                  toast(err.code === 1
+                    ? 'فعّل إذن الموقع لمتصفح Chrome من أيقونة القفل بالأعلى'
+                    : 'تعذر التقاط إشارة GPS حالياً');
+                }
+              },
+              { enableHighAccuracy: false, timeout: 10000, maximumAge: 15000 }
+            );
+          },
+          { enableHighAccuracy: true, timeout: 10000, maximumAge: 5000 }
+        );
+
+        if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+        watchId = navigator.geolocation.watchPosition(
+          (pos) => onGpsUpdate(pos, false),
+          () => {},
+          { enableHighAccuracy: true, maximumAge: 3000, timeout: 15000 }
+        );
+      }
+
+      async function onGpsUpdate(pos, jump) {
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        const first = !state.hasGpsFix;
+        state.hasGpsFix = true;
+        state.currentLoc = { lat, lng };
+        state.speedKmh = pos.coords.speed && pos.coords.speed > 0 ? Math.min(260, pos.coords.speed * 3.6) : 0;
+        if (pos.coords.heading >= 0 && state.speedKmh > 4) state.heading = pos.coords.heading;
+
+        if (!userMarker) {
+          const el = document.createElement('div');
+          el.className = 'user-marker';
+          userMarker = new maplibregl.Marker({ element: el }).setLngLat([lng, lat]).addTo(map);
+        } else {
+          userMarker.setLngLat([lng, lat]);
+        }
+
+        if (first || jump || state.followUser) {
+          map.easeTo({
+            center: [lng, lat],
+            zoom: (first || jump) ? 16.2 : map.getZoom(),
+            pitch: state.activeRoute ? 55 : 0,
+            bearing: state.activeRoute ? state.heading : 0,
+            duration: first || jump ? 700 : 450
+          });
+        }
+
+        if (first || jump || Date.now() - state.lastGeoAt > 15000) {
+          state.lastGeoAt = Date.now();
+          const label = await reverseGeocode(lat, lng);
+          if (label) {
+            state.streetLabel = label;
+            renderBottomPanel();
+          }
+        }
+
+        checkNearbyReports(lat, lng);
+        updateLiveNav(lat, lng);
+        renderBottomPanel();
+        updateLocateFab();
+      }
+
+      function updateLocateFab() {
+        const fab = document.getElementById('fabLocate');
+        fab.classList.toggle('active', state.followUser && state.hasGpsFix);
+      }
+
+      // Firebase Realtime Database Sync
+      function cleanDbUrl() {
+        return (state.dbUrl || DEFAULT_DB_URL).replace(/\/+$/, '');
+      }
+
+      async function syncFirebase() {
+        try {
+          const [repRes, plRes] = await Promise.all([
+            fetch(`${cleanDbUrl()}/reports.json`),
+            fetch(`${cleanDbUrl()}/places.json`)
+          ]);
+          if (repRes.ok) {
+            const data = await repRes.json();
+            const list = [];
+            if (data && typeof data === 'object') {
+              const now = Date.now();
+              for (const [id, r] of Object.entries(data)) {
+                if (!r || typeof r.lat !== 'number' || typeof r.lng !== 'number') continue;
+                const ageH = r.createdAt ? (now - new Date(r.createdAt).getTime()) / 3600000 : 0;
+                if (ageH < 6) list.push({ id, ...r });
+              }
+            }
+            state.reports = list;
+            saveJson('tareeq_reports', list);
+            state.isLiveSync = true;
+          }
+          if (plRes.ok) {
+            const data = await plRes.json();
+            const list = [];
+            if (data && typeof data === 'object') {
+              for (const [id, p] of Object.entries(data)) {
+                if (!p || typeof p.lat !== 'number' || typeof p.lng !== 'number') continue;
+                list.push({ id, ...p });
+              }
+            }
+            state.places = list;
+            saveJson('tareeq_places', list);
+          }
+          renderPoiMarkers();
+          renderBottomPanel();
+        } catch (_) {
+          state.isLiveSync = false;
+          renderBottomPanel();
+        }
+      }
+
+      async function addDriverPoints(pts, isReport = false) {
+        state.driver.points = (state.driver.points || 0) + pts;
+        if (isReport) state.driver.reportsCount = (state.driver.reportsCount || 0) + 1;
+        saveJson('tareeq_driver', state.driver);
+        try {
+          await fetch(`${cleanDbUrl()}/drivers/${encodeURIComponent(state.driver.id)}.json`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(state.driver)
+          });
+        } catch (_) {}
+      }
+
+      function renderPoiMarkers() {
+        for (const m of poiMarkers) m.remove();
+        poiMarkers = [];
+
+        for (const p of state.places) {
+          const cat = PLACE_CATS.find((c) => c.id === p.category) || PLACE_CATS[PLACE_CATS.length - 1];
+          const el = document.createElement('div');
+          el.className = 'poi-marker';
+          el.style.background = cat.color;
+          el.textContent = cat.icon;
+          el.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            lastPoiTapAt = Date.now();
+            showPlaceDetails(p, cat);
+          });
+          poiMarkers.push(new maplibregl.Marker({ element: el }).setLngLat([p.lng, p.lat]).addTo(map));
+        }
+
+        for (const r of state.reports) {
+          const rt = REPORT_TYPES.find((t) => t.id === r.type) || REPORT_TYPES[0];
+          const el = document.createElement('div');
+          el.className = 'poi-marker';
+          el.style.background = rt.color;
+          el.textContent = rt.icon;
+          el.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            lastPoiTapAt = Date.now();
+            showReportDetails(r, rt);
+          });
+          poiMarkers.push(new maplibregl.Marker({ element: el }).setLngLat([r.lng, r.lat]).addTo(map));
+        }
+      }
+
+      function checkNearbyReports(lat, lng) {
+        for (const r of state.reports) {
+          if (state.alertedIds.has(r.id)) continue;
+          if (distMeters(lat, lng, r.lat, r.lng) <= 500) {
+            state.alertedIds.add(r.id);
+            const rt = REPORT_TYPES.find((t) => t.id === r.type) || REPORT_TYPES[0];
+            speak(state.iraqiVoice ? rt.speech : `تنبيه: ${rt.label} أمامك`);
+            toast(`${rt.icon} ${rt.label} قريب منك`);
+          }
+        }
+      }
+
+      // Routing (OSRM with Alternatives)
+      async function startNavigationTo(name, lat, lng) {
+        document.getElementById('searchResults').classList.remove('open');
+        clearDroppedPin();
+        if (!state.currentLoc) {
+          toast('شغّل موقعك (🎯) أولاً لحساب المسار');
+          startGps(true);
+          return;
+        }
+        state.dest = { name, lat, lng };
+        state.routeOptions = [];
+        state.activeRoute = null;
+        if (destMarker) destMarker.remove();
+        destMarker = new maplibregl.Marker({ color: '#FF3B5C' }).setLngLat([lng, lat]).addTo(map);
+        toast('جاري حساب أفضل المسارات...');
+
+        try {
+          const url = `https://router.project-osrm.org/route/v1/driving/${state.currentLoc.lng},${state.currentLoc.lat};${lng},${lat}?overview=full&geometries=geojson&steps=true&alternatives=true`;
+          const res = await fetch(url);
+          const data = await res.json();
+          if (!data.routes || !data.routes.length) {
+            toast('تعذر إيجاد مسار إلى هذه النقطة');
+            cancelNav();
+            return;
+          }
+          state.routeOptions = data.routes.map((rt) => ({
+            coords: rt.geometry.coordinates,
+            distanceKm: rt.distance / 1000,
+            durationMin: rt.duration / 60,
+            steps: (rt.legs[0]?.steps || []).map((s) => ({
+              lat: s.maneuver.location[1],
+              lng: s.maneuver.location[0],
+              distM: s.distance,
+              instr: translateManeuver(s)
+            }))
+          }));
+          state.selectedRoute = 0;
+          drawRoutes();
+          fitCoords(state.routeOptions[0].coords);
+          renderBottomPanel();
+        } catch (_) {
+          toast('تعذر الاتصال بخدمة المسارات');
+          cancelNav();
+        }
+      }
+
+      function translateManeuver(step) {
+        const m = step.maneuver || {};
+        const name = step.name ? ` نحو ${step.name}` : '';
+        if (m.type === 'arrive') return 'لقد وصلت إلى وجهتك';
+        if (m.type === 'roundabout') return `ادخل الدوار${name}`;
+        if (m.modifier === 'right' || m.modifier === 'slight right') return `انعطف يميناً${name}`;
+        if (m.modifier === 'left' || m.modifier === 'slight left') return `انعطف يساراً${name}`;
+        if (m.modifier === 'uturn') return `استدر للخلف${name}`;
+        return `استمر للأمام${name}`;
+      }
+
+      function drawRoutes() {
+        if (!styleReady) return;
+        for (const id of ['route-alt', 'route-main']) {
+          if (map.getLayer(id)) map.removeLayer(id);
+          if (map.getSource(id)) map.removeSource(id);
+        }
+        const active = state.activeRoute || state.routeOptions[state.selectedRoute];
+        if (!active) return;
+
+        if (!state.activeRoute && state.routeOptions.length > 1) {
+          const alts = state.routeOptions
+            .filter((_, i) => i !== state.selectedRoute)
+            .map((r) => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: r.coords } }));
+          map.addSource('route-alt', { type: 'geojson', data: { type: 'FeatureCollection', features: alts } });
+          map.addLayer({
+            id: 'route-alt', type: 'line', source: 'route-alt',
+            layout: { 'line-join': 'round', 'line-cap': 'round' },
+            paint: { 'line-color': '#64748B', 'line-width': 6, 'line-opacity': 0.7 }
+          });
+        }
+
+        map.addSource('route-main', {
+          type: 'geojson',
+          data: { type: 'Feature', geometry: { type: 'LineString', coordinates: active.coords } }
+        });
+        map.addLayer({
+          id: 'route-main', type: 'line', source: 'route-main',
+          layout: { 'line-join': 'round', 'line-cap': 'round' },
+          paint: { 'line-color': '#1A73E8', 'line-width': 8 }
+        });
+      }
+
+      function fitCoords(coords) {
+        if (!coords.length) return;
+        const bounds = new maplibregl.LngLatBounds(coords[0], coords[0]);
+        for (const c of coords) bounds.extend(c);
+        map.fitBounds(bounds, { padding: { top: 140, bottom: 240, left: 40, right: 40 }, duration: 650 });
+      }
+
+      function beginNavigation() {
+        const route = state.routeOptions[state.selectedRoute];
+        if (!route) return;
+        state.activeRoute = route;
+        state.routeOptions = [];
+        state.stepIdx = route.steps.length > 1 ? 1 : 0;
+        state.lastSpokenStep = -1;
+        state.remainingKm = route.distanceKm;
+        state.remainingMin = route.durationMin;
+        state.followUser = true;
+        drawRoutes();
+        if (state.currentLoc) {
+          map.easeTo({ center: [state.currentLoc.lng, state.currentLoc.lat], zoom: 17, pitch: 55, duration: 700 });
+        }
+        if (route.steps[state.stepIdx]) speak(route.steps[state.stepIdx].instr);
+        updateNavBanner();
+        renderBottomPanel();
+      }
+
+      function updateLiveNav(lat, lng) {
+        const route = state.activeRoute;
+        if (!route || !route.steps.length) return;
+        let idx = state.stepIdx;
+        if (idx < route.steps.length - 1) {
+          const dCur = distMeters(lat, lng, route.steps[idx].lat, route.steps[idx].lng);
+          const dNxt = distMeters(lat, lng, route.steps[idx + 1].lat, route.steps[idx + 1].lng);
+          if (dCur < 35 || dNxt < dCur) idx++;
+        }
+        state.stepIdx = idx;
+        const step = route.steps[idx];
+        state.distToStepM = distMeters(lat, lng, step.lat, step.lng);
+
+        if (state.dest) {
+          const dDest = distMeters(lat, lng, state.dest.lat, state.dest.lng);
+          state.remainingKm = dDest / 1000;
+          state.remainingMin = Math.max(1, (dDest / 1000) / 0.75);
+          if (dDest < 35) {
+            speak('لقد وصلت إلى وجهتك بالسلامة');
+            toast('🎉 وصلت إلى وجهتك بالسلامة');
+            cancelNav();
+            return;
+          }
+        }
+        if (idx !== state.lastSpokenStep && state.distToStepM <= 250) {
+          state.lastSpokenStep = idx;
+          speak(state.distToStepM > 40
+            ? `بعد ${Math.round(state.distToStepM / 10) * 10} متر، ${step.instr}`
+            : step.instr);
+        }
+        updateNavBanner();
+      }
+
+      function updateNavBanner() {
+        const banner = document.getElementById('navBanner');
+        const searchWrap = document.getElementById('searchWrap');
+        if (!state.activeRoute) {
+          banner.classList.remove('open');
+          searchWrap.style.display = 'block';
+          return;
+        }
+        banner.classList.add('open');
+        searchWrap.style.display = 'none';
+        const step = state.activeRoute.steps[state.stepIdx] || { instr: 'استمر للأمام' };
+        document.getElementById('navInstr').textContent = step.instr;
+        document.getElementById('navDist').textContent = `بعد ${formatDist(state.distToStepM)}`;
+      }
+
+      function cancelNav() {
+        state.activeRoute = null;
+        state.routeOptions = [];
+        state.dest = null;
+        if (destMarker) { destMarker.remove(); destMarker = null; }
+        drawRoutes();
+        map.easeTo({ pitch: 0, bearing: 0, duration: 400 });
+        updateNavBanner();
+        renderBottomPanel();
+      }
+
+      // Quick Strip (Home, Work, Add Place, Iraqi Categories)
+      function renderQuickStrip() {
+        const el = document.getElementById('quickStrip');
+        el.innerHTML = '';
+
+        function makePill(icon, label, cls, onClick, onLongPress) {
+          const b = document.createElement('button');
+          b.className = `q-pill ${cls || ''}`;
+          b.innerHTML = `<span>${icon}</span><span>${label}</span>`;
+          let t = null;
+          let held = false;
+          if (onLongPress) {
+            b.addEventListener('touchstart', () => {
+              held = false;
+              t = setTimeout(() => { held = true; onLongPress(); }, 550);
+            }, { passive: true });
+            b.addEventListener('touchend', () => clearTimeout(t), { passive: true });
+            b.addEventListener('contextmenu', (e) => { e.preventDefault(); onLongPress(); });
+          }
+          b.addEventListener('click', () => { if (!held) onClick(); });
+          el.appendChild(b);
+        }
+
+        makePill('🏠', state.homeShortcut ? 'منزل' : 'أضف منزل', '', () => handleShortcut(true), () => saveShortcut(true));
+        makePill('💼', state.workShortcut ? 'عمل' : 'أضف عمل', '', () => handleShortcut(false), () => saveShortcut(false));
+        makePill('📍', 'أضف مكان', 'gold', () => {
+          clearDroppedPin();
+          state.followUser = false;
+          state.pickingMode = true;
+          document.getElementById('centerPicker').classList.add('open');
+          renderBottomPanel();
+        });
+
+        for (const c of PLACE_CATS.slice(0, 5)) {
+          makePill(c.icon, c.short, '', () => searchByCategory(c));
+        }
+      }
+
+      function handleShortcut(isHome) {
+        const sc = isHome ? state.homeShortcut : state.workShortcut;
+        if (sc) {
+          startNavigationTo(isHome ? 'المنزل' : 'العمل', sc.lat, sc.lng);
+        } else {
+          saveShortcut(isHome);
+        }
+      }
+
+      function saveShortcut(isHome) {
+        if (!state.currentLoc) {
+          toast('شغّل موقعك (🎯) أولاً لحفظ الموقع');
+          startGps(true);
+          return;
+        }
+        const sc = { lat: state.currentLoc.lat, lng: state.currentLoc.lng, label: state.streetLabel };
+        if (isHome) { state.homeShortcut = sc; saveJson('tareeq_home', sc); }
+        else { state.workShortcut = sc; saveJson('tareeq_work', sc); }
+        renderQuickStrip();
+        toast(`تم حفظ موقعك الحالي كـ ${isHome ? 'منزل' : 'عمل'} (اضغط مطوّلاً لتغييره)`);
+      }
+
+      // Search
+      async function runSearch(query) {
+        const q = (query || '').trim();
+        const box = document.getElementById('searchResults');
+        document.getElementById('btnSearchClear').style.display = q ? 'grid' : 'none';
+        if (q.length < 2) {
+          box.classList.remove('open');
+          return;
+        }
+
+        const items = [];
+        for (const p of state.places) {
+          if (p.name.includes(q) || (p.note && p.note.includes(q))) {
+            items.push({ title: `★ ${p.name}`, sub: 'مكان مجتمعي على طريق', lat: p.lat, lng: p.lng });
+          }
+        }
+        for (const g of IRAQ_GOVS) {
+          if (g.name.includes(q) || g.parent.includes(q)) {
+            items.push({ title: g.name, sub: g.parent, lat: g.lat, lng: g.lng });
+          }
+        }
+
+        renderSearchResults(items);
+
+        try {
+          const near = state.currentLoc ? `&viewbox=${state.currentLoc.lng - 0.5},${state.currentLoc.lat + 0.5},${state.currentLoc.lng + 0.5},${state.currentLoc.lat - 0.5}` : '';
+          const r = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=iq&accept-language=ar&limit=6&q=${encodeURIComponent(q)}${near}`);
+          if (r.ok) {
+            const arr = await r.json();
+            for (const row of arr) {
+              items.push({
+                title: row.name || row.display_name.split(',')[0],
+                sub: row.display_name,
+                lat: parseFloat(row.lat),
+                lng: parseFloat(row.lon)
+              });
+            }
+            renderSearchResults(items);
+          }
+        } catch (_) {}
+      }
+
+      async function searchByCategory(cat) {
+        document.getElementById('searchInput').value = cat.label;
+        document.getElementById('btnSearchClear').style.display = 'grid';
+        const items = state.places
+          .filter((p) => p.category === cat.id)
+          .map((p) => ({
+            title: `★ ${p.name}`,
+            sub: state.currentLoc ? `${cat.label} • ${formatDist(distMeters(state.currentLoc.lat, state.currentLoc.lng, p.lat, p.lng))}` : cat.label,
+            lat: p.lat, lng: p.lng
+          }));
+        renderSearchResults(items);
+        if (cat.q) await runSearch(cat.q);
+      }
+
+      function renderSearchResults(items) {
+        const box = document.getElementById('searchResults');
+        if (!items.length) {
+          box.innerHTML = '<div class="sr-item"><div class="sr-sub">لا توجد نتائج مطابقة</div></div>';
+          box.classList.add('open');
+          return;
+        }
+        box.innerHTML = '';
+        for (const it of items.slice(0, 10)) {
+          const row = document.createElement('div');
+          row.className = 'sr-item';
+          row.innerHTML = `<span style="font-size:18px;">📍</span><div style="min-width:0; flex:1;"><div class="sr-title">${escapeHtml(it.title)}</div><div class="sr-sub">${escapeHtml(it.sub || '')}</div></div>`;
+          row.addEventListener('click', () => startNavigationTo(it.title, it.lat, it.lng));
+          box.appendChild(row);
+        }
+        box.classList.add('open');
+      }
+
+      function escapeHtml(s) {
+        return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      }
+
+      // Bottom Panel Rendering
+      function renderBottomPanel() {
+        const dock = document.getElementById('bottomDock');
+
+        if (state.pickingMode) {
+          dock.innerHTML = `<div class="panel">
+            <div class="btn-row" style="margin-top:0;">
+              <button class="btn btn-gold btn-flex" id="btnPickConfirm">✅ تأكيد موقع الدبوس وإضافة المكان</button>
+              <button class="btn btn-ghost" id="btnPickCancel">إلغاء</button>
+            </div>
+          </div>`;
+          document.getElementById('btnPickConfirm').onclick = () => {
+            const c = map.getCenter();
+            state.pickingMode = false;
+            document.getElementById('centerPicker').classList.remove('open');
+            renderBottomPanel();
+            openAddPlaceModal(c.lat, c.lng);
+          };
+          document.getElementById('btnPickCancel').onclick = () => {
+            state.pickingMode = false;
+            document.getElementById('centerPicker').classList.remove('open');
+            renderBottomPanel();
+          };
+          return;
+        }
+
+        if (state.routeOptions.length) {
+          const chips = state.routeOptions.map((r, i) =>
+            `<button class="route-chip ${i === state.selectedRoute ? 'active' : ''}" data-ri="${i}">${Math.round(r.durationMin)} د • ${r.distanceKm.toFixed(1)} كم</button>`
+          ).join('');
+          dock.innerHTML = `<div class="panel">
+            <div class="street-name">📍 ${escapeHtml(state.dest?.name || 'الوجهة')}</div>
+            <div class="chips-row">${chips}</div>
+            <div class="btn-row">
+              <button class="btn btn-cyan btn-flex" id="btnGoNav">🧭 ابدأ الملاحة</button>
+              <button class="btn btn-ghost" id="btnCancelNav">إلغاء</button>
+            </div>
+          </div>`;
+          dock.querySelectorAll('[data-ri]').forEach((b) => {
+            b.onclick = () => {
+              state.selectedRoute = parseInt(b.dataset.ri, 10);
+              drawRoutes();
+              renderBottomPanel();
+            };
+          });
+          document.getElementById('btnGoNav').onclick = beginNavigation;
+          document.getElementById('btnCancelNav').onclick = cancelNav;
+          return;
+        }
+
+        if (state.droppedPin && !state.activeRoute) {
+          const pin = state.droppedPin;
+          dock.innerHTML = `<div class="panel">
+            <div class="hud-row">
+              <span style="font-size:22px;">📍</span>
+              <div class="street-box">
+                <div class="street-name">نقطة محددة على الخريطة</div>
+                <div class="street-sub">${escapeHtml(pin.label)}</div>
+              </div>
+              <button class="icon-btn" id="btnDropClose">✕</button>
+            </div>
+            <div class="btn-row">
+              <button class="btn btn-cyan btn-flex" id="btnDropNav">🧭 الاتجاهات</button>
+              <button class="btn btn-gold btn-flex" id="btnDropAdd">➕ أضف مكان</button>
+              <button class="btn btn-orange" id="btnDropRep">🚨 بلاغ</button>
+            </div>
+          </div>`;
+          document.getElementById('btnDropClose').onclick = clearDroppedPin;
+          document.getElementById('btnDropNav').onclick = () => startNavigationTo(pin.label, pin.lat, pin.lng);
+          document.getElementById('btnDropAdd').onclick = () => openAddPlaceModal(pin.lat, pin.lng);
+          document.getElementById('btnDropRep').onclick = () => openReportModal(pin.lat, pin.lng);
+          return;
+        }
+
+        const nav = !!state.activeRoute;
+        const speedColor = state.speedKmh >= 100 ? '#FF3B5C' : '#FFFFFF';
+        dock.innerHTML = `<div class="panel">
+          <div class="hud-row">
+            <div class="speed-box">
+              <div class="speed-val" style="color:${speedColor}">${Math.round(state.speedKmh)}</div>
+              <div class="speed-unit">كم/س</div>
+            </div>
+            <div class="street-box">
+              <div class="street-name">${nav ? `${Math.round(state.remainingMin)} دقيقة • ${state.remainingKm.toFixed(1)} كم` : escapeHtml(state.streetLabel)}</div>
+              <div class="street-sub">
+                <span class="live-dot ${state.isLiveSync ? '' : 'off'}"></span>
+                <span>${state.isLiveSync ? 'متصل حياً' : 'وضع محلي'} • ${state.places.length} مكان • ${state.reports.length} بلاغ</span>
+              </div>
+            </div>
+            ${nav ? '<button class="icon-btn" id="btnStopNav">✕</button>' : ''}
+          </div>
+        </div>`;
+        const stopBtn = document.getElementById('btnStopNav');
+        if (stopBtn) stopBtn.onclick = cancelNav;
+      }
+
+      // Modals
+      const backdrop = document.getElementById('modalBackdrop');
+      const sheet = document.getElementById('modalSheet');
+      function openModal(html) {
+        sheet.innerHTML = `<div class="sheet-handle"></div>${html}`;
+        backdrop.classList.add('open');
+      }
+      function closeModal() {
+        backdrop.classList.remove('open');
+      }
+      backdrop.addEventListener('click', (e) => { if (e.target === backdrop) closeModal(); });
+
+      function openAddPlaceModal(lat, lng) {
+        let selectedCat = 'shop';
+        const catsHtml = PLACE_CATS.map((c) =>
+          `<button type="button" class="choice-card ${c.id === selectedCat ? 'selected' : ''}" data-cat="${c.id}">
+            <span style="font-size:20px;">${c.icon}</span>
+            <span style="font-size:12.5px; font-weight:700;">${c.label}</span>
+          </button>`
+        ).join('');
+
+        openModal(`
+          <div class="sheet-title"><span>📍 أضف مكاناً للخريطة (+15 نقطة)</span></div>
+          <div style="font-size:12px; color:#94A3B8; margin-bottom:10px;">الموقع: ${lat.toFixed(5)}, ${lng.toFixed(5)}</div>
+          <div class="grid-2" id="catGrid">${catsHtml}</div>
+          <label class="field-label">اسم المكان *</label>
+          <input id="plName" class="field-input" placeholder="مثلاً: صيدلية النور، كازية خانقين..." />
+          <label class="field-label">ملاحظة (اختياري)</label>
+          <input id="plNote" class="field-input" placeholder="أوقات الدوام أو علامة مميزة..." />
+          <label class="field-label">رقم الهاتف (اختياري)</label>
+          <input id="plPhone" class="field-input" type="tel" placeholder="077..." />
+          <div class="btn-row" style="margin-top:14px;">
+            <button class="btn btn-gold btn-flex" id="btnSavePlace">حفظ ونشر للجميع (+15 نقطة)</button>
+          </div>
+        `);
+
+        sheet.querySelectorAll('[data-cat]').forEach((b) => {
+          b.onclick = () => {
+            selectedCat = b.dataset.cat;
+            sheet.querySelectorAll('[data-cat]').forEach((x) => x.classList.remove('selected'));
+            b.classList.add('selected');
+          };
+        });
+
+        document.getElementById('btnSavePlace').onclick = async () => {
+          const name = document.getElementById('plName').value.trim();
+          if (!name) { toast('اكتب اسم المكان أولاً'); return; }
+          const place = {
+            id: 'p_' + Date.now(),
+            name,
+            category: selectedCat,
+            lat, lng,
+            note: document.getElementById('plNote').value.trim() || null,
+            phone: document.getElementById('plPhone').value.trim() || null,
+            addedBy: state.driver.name,
+            createdAt: new Date().toISOString()
+          };
+          closeModal();
+          clearDroppedPin();
+          state.places.unshift(place);
+          saveJson('tareeq_places', state.places);
+          renderPoiMarkers();
+
+          let synced = false;
+          try {
+            const res = await fetch(`${cleanDbUrl()}/places/${encodeURIComponent(place.id)}.json`, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(place)
+            });
+            synced = res.ok;
+          } catch (_) {}
+          await addDriverPoints(15, false);
+          toast(synced ? `تم نشر "${name}" للجميع (+15 نقطة)` : `تم حفظ "${name}" محلياً (+15 نقطة)`);
+        };
+      }
+
+      function openReportModal(customLat, customLng) {
+        const lat = customLat ?? state.currentLoc?.lat ?? map.getCenter().lat;
+        const lng = customLng ?? state.currentLoc?.lng ?? map.getCenter().lng;
+        const cards = REPORT_TYPES.map((t) =>
+          `<button type="button" class="choice-card" data-rep="${t.id}">
+            <span style="font-size:22px;">${t.icon}</span>
+            <span style="font-size:13px; font-weight:700;">${t.label}</span>
+          </button>`
+        ).join('');
+
+        openModal(`
+          <div class="sheet-title"><span>🚨 أضف بلاغ طريق (+10 نقاط)</span></div>
+          <div class="grid-2">${cards}</div>
+          <label class="field-label">ملاحظة قصيرة (اختياري)</label>
+          <input id="repNote" class="field-input" placeholder="مثلاً: قرب الجسر أو السيطرة..." />
+        `);
+
+        sheet.querySelectorAll('[data-rep]').forEach((b) => {
+          b.onclick = async () => {
+            const type = b.dataset.rep;
+            const note = document.getElementById('repNote').value.trim() || null;
+            const report = {
+              id: 'r_' + Date.now(),
+              type, lat, lng, note,
+              reporterName: state.driver.name,
+              confirmCount: 1,
+              dismissCount: 0,
+              createdAt: new Date().toISOString()
+            };
+            closeModal();
+            clearDroppedPin();
+            state.reports.unshift(report);
+            saveJson('tareeq_reports', state.reports);
+            renderPoiMarkers();
+
+            let synced = false;
+            try {
+              const res = await fetch(`${cleanDbUrl()}/reports/${encodeURIComponent(report.id)}.json`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(report)
+              });
+              synced = res.ok;
+            } catch (_) {}
+            await addDriverPoints(10, true);
+            toast(synced ? 'تم نشر البلاغ للجميع (+10 نقاط)' : 'تم حفظ البلاغ محلياً (+10 نقاط)');
+          };
+        });
+      }
+
+      function showPlaceDetails(place, cat) {
+        const distTxt = state.currentLoc
+          ? formatDist(distMeters(state.currentLoc.lat, state.currentLoc.lng, place.lat, place.lng))
+          : '';
+        openModal(`
+          <div class="hud-row" style="margin-bottom:12px;">
+            <div class="poi-marker" style="width:46px; height:46px; font-size:22px; background:${cat.color};">${cat.icon}</div>
+            <div class="street-box">
+              <div class="street-name" style="font-size:17px;">${escapeHtml(place.name)}</div>
+              <div class="street-sub">${cat.label}${distTxt ? ' • يبعد ' + distTxt : ''} • أضافه ${escapeHtml(place.addedBy || 'سائق')}</div>
+            </div>
+          </div>
+          ${place.note ? `<div style="color:#F5C518; font-size:13px; margin-bottom:6px;">${escapeHtml(place.note)}</div>` : ''}
+          ${place.phone ? `<div style="color:#CBD5E1; font-size:13px; margin-bottom:10px;">📞 ${escapeHtml(place.phone)}</div>` : ''}
+          <div class="btn-row">
+            <button class="btn btn-gold btn-flex" id="btnPlNav">🧭 الاتجاهات إلى هنا</button>
+          </div>
+        `);
+        document.getElementById('btnPlNav').onclick = () => {
+          closeModal();
+          startNavigationTo(place.name, place.lat, place.lng);
+        };
+      }
+
+      function showReportDetails(r, rt) {
+        openModal(`
+          <div class="hud-row" style="margin-bottom:12px;">
+            <div class="poi-marker" style="width:46px; height:46px; font-size:22px; background:${rt.color};">${rt.icon}</div>
+            <div class="street-box">
+              <div class="street-name" style="font-size:17px;">${rt.label}</div>
+              <div class="street-sub">تأكيدات: ${r.confirmCount || 1} • ${escapeHtml(r.reporterName || 'سائق طريق')}</div>
+            </div>
+          </div>
+          ${r.note ? `<div style="color:#00D4FF; font-size:13px; margin-bottom:10px;">${escapeHtml(r.note)}</div>` : ''}
+          <div class="btn-row">
+            <button class="btn btn-green btn-flex" id="btnRepYes">👍 موجود (+3)</button>
+            <button class="btn btn-red btn-flex" id="btnRepNo">👎 راح (+3)</button>
+          </div>
+        `);
+        document.getElementById('btnRepYes').onclick = async () => {
+          r.confirmCount = (r.confirmCount || 1) + 1;
+          closeModal();
+          try {
+            await fetch(`${cleanDbUrl()}/reports/${encodeURIComponent(r.id)}.json`, {
+              method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(r)
+            });
+          } catch (_) {}
+          await addDriverPoints(3, false);
+          toast('شكراً للتأكيد (+3 نقاط)');
+        };
+        document.getElementById('btnRepNo').onclick = async () => {
+          r.dismissCount = (r.dismissCount || 0) + 1;
+          closeModal();
+          if (r.dismissCount >= 2) {
+            state.reports = state.reports.filter((x) => x.id !== r.id);
+            renderPoiMarkers();
+            try { await fetch(`${cleanDbUrl()}/reports/${encodeURIComponent(r.id)}.json`, { method: 'DELETE' }); } catch (_) {}
+          }
+          await addDriverPoints(3, false);
+          toast('تم تحديث حالة البلاغ (+3 نقاط)');
+        };
+      }
+
+      function openLayersModal() {
+        const cards = Object.entries(MAP_STYLES).map(([k, s]) =>
+          `<button type="button" class="choice-card ${state.styleKey === k ? 'selected' : ''}" data-st="${k}">
+            <span style="font-size:22px;">${s.icon}</span>
+            <div>
+              <div style="font-size:13px; font-weight:800;">${s.name}</div>
+              <div style="font-size:11px; color:#94A3B8;">${s.sub}</div>
+            </div>
+          </button>`
+        ).join('');
+        openModal(`<div class="sheet-title"><span>🗺️ طبقات الخريطة</span></div><div class="grid-2">${cards}</div>`);
+        sheet.querySelectorAll('[data-st]').forEach((b) => {
+          b.onclick = () => {
+            state.styleKey = b.dataset.st;
+            localStorage.setItem('tareeq_style', state.styleKey);
+            styleReady = false;
+            map.setStyle(MAP_STYLES[state.styleKey].url);
+            closeModal();
+          };
+        });
+      }
+
+      function openGovsModal() {
+        const cards = IRAQ_GOVS.map((g, i) =>
+          `<button type="button" class="choice-card" data-gi="${i}">
+            <span style="font-size:18px;">🏙️</span>
+            <div>
+              <div style="font-size:13px; font-weight:800;">${g.name}</div>
+              <div style="font-size:11px; color:#94A3B8;">${g.parent}</div>
+            </div>
+          </button>`
+        ).join('');
+        openModal(`<div class="sheet-title"><span>🇮🇶 محافظات ومدن العراق</span></div><div class="grid-2">${cards}</div>`);
+        sheet.querySelectorAll('[data-gi]').forEach((b) => {
+          b.onclick = () => {
+            const g = IRAQ_GOVS[parseInt(b.dataset.gi, 10)];
+            closeModal();
+            state.followUser = false;
+            map.easeTo({ center: [g.lng, g.lat], zoom: 12.5, pitch: 0, duration: 750 });
+          };
+        });
+      }
+
+      async function openLeadersModal() {
+        openModal(`<div class="sheet-title"><span>🏆 أبطال طريق</span><span style="color:#00D4FF; font-size:14px;">${state.driver.points} نقطة</span></div><div id="ldList" style="color:#94A3B8; font-size:13px;">جاري التحميل...</div>`);
+        let list = [state.driver];
+        try {
+          const r = await fetch(`${cleanDbUrl()}/drivers.json`);
+          if (r.ok) {
+            const d = await r.json();
+            if (d && typeof d === 'object') {
+              list = Object.values(d).filter((x) => x && x.name).sort((a, b) => (b.points || 0) - (a.points || 0));
+            }
+          }
+        } catch (_) {}
+        const el = document.getElementById('ldList');
+        if (!el) return;
+        el.innerHTML = list.slice(0, 12).map((d, i) => `
+          <div style="display:flex; align-items:center; justify-content:space-between; padding:10px 4px; border-bottom:1px solid rgba(255,255,255,0.08);">
+            <div><b style="color:#fff;">${i + 1}. ${escapeHtml(d.name)}</b> <span style="font-size:11.5px; color:#94A3B8;">(${d.reportsCount || 0} بلاغ)</span></div>
+            <div style="color:#00E676; font-weight:800;">${d.points || 0} نقطة</div>
+          </div>
+        `).join('');
+      }
+
+      function openSettingsModal() {
+        openModal(`
+          <div class="sheet-title"><span>⚙️ إعدادات السائق (${APP_VERSION})</span></div>
+          <label class="field-label">اسمك على الخريطة</label>
+          <input id="setDriverName" class="field-input" value="${escapeHtml(state.driver.name)}" />
+          <label class="field-label">رابط Firebase Realtime Database</label>
+          <input id="setDbUrl" class="field-input" dir="ltr" value="${escapeHtml(state.dbUrl)}" />
+          <div class="btn-row" style="margin-top:14px;">
+            <button class="btn btn-cyan btn-flex" id="btnSaveSettings">حفظ الإعدادات</button>
+          </div>
+        `);
+        document.getElementById('btnSaveSettings').onclick = async () => {
+          const name = document.getElementById('setDriverName').value.trim() || 'سائق طريق';
+          const url = document.getElementById('setDbUrl').value.trim() || DEFAULT_DB_URL;
+          state.driver.name = name;
+          state.dbUrl = url;
+          saveJson('tareeq_driver', state.driver);
+          localStorage.setItem('tareeq_db_url', url);
+          await addDriverPoints(0, false);
+          closeModal();
+          syncFirebase();
+          toast('تم حفظ الإعدادات');
+        };
+      }
+
+      // Wire Controls
+      const menuPop = document.getElementById('menuPopover');
+      function closeMenu() { menuPop.classList.remove('open'); }
+      document.getElementById('btnMenu').onclick = (e) => {
+        e.stopPropagation();
+        menuPop.classList.toggle('open');
+      };
+      document.getElementById('mGovs').onclick = () => { closeMenu(); openGovsModal(); };
+      document.getElementById('mLeaders').onclick = () => { closeMenu(); openLeadersModal(); };
+      document.getElementById('mSettings').onclick = () => { closeMenu(); openSettingsModal(); };
+      document.getElementById('mDialect').onclick = () => {
+        state.iraqiVoice = !state.iraqiVoice;
+        localStorage.setItem('tareeq_iraqi', state.iraqiVoice ? '1' : '0');
+        document.getElementById('mDialect').textContent = state.iraqiVoice ? '🗣️ اللهجة: عراقية' : '🗣️ اللهجة: فصحى';
+        closeMenu();
+        toast(state.iraqiVoice ? 'تم تفعيل التنبيهات باللهجة العراقية' : 'تم تفعيل التنبيهات بالفصحى');
+      };
+      document.getElementById('mResetIraq').onclick = () => {
+        closeMenu();
+        state.followUser = false;
+        map.easeTo({ center: IRAQ_CENTER, zoom: 5.5, pitch: 0, bearing: 0, duration: 700 });
+      };
+
+      const searchInput = document.getElementById('searchInput');
+      searchInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') runSearch(searchInput.value); });
+      document.getElementById('btnSearchGo').onclick = () => runSearch(searchInput.value);
+      document.getElementById('btnSearchClear').onclick = () => {
+        searchInput.value = '';
+        document.getElementById('btnSearchClear').style.display = 'none';
+        document.getElementById('searchResults').classList.remove('open');
+      };
+
+      document.getElementById('fabLayers').onclick = openLayersModal;
+      document.getElementById('fabVoice').onclick = () => {
+        state.voiceEnabled = !state.voiceEnabled;
+        localStorage.setItem('tareeq_voice', state.voiceEnabled ? '1' : '0');
+        const b = document.getElementById('fabVoice');
+        b.textContent = state.voiceEnabled ? '🔊' : '🔇';
+        b.classList.toggle('active', state.voiceEnabled);
+      };
+      document.getElementById('fabReport').onclick = () => openReportModal();
+      document.getElementById('fabLocate').onclick = () => {
+        state.followUser = true;
+        if (state.currentLoc) {
+          map.easeTo({ center: [state.currentLoc.lng, state.currentLoc.lat], zoom: 16.5, duration: 600 });
+        }
+        startGps(true);
+      };
+
+      // Auto-updating Service Worker Registration
+      if ('serviceWorker' in navigator) {
+        let refreshing = false;
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (!refreshing) {
+            refreshing = true;
+            window.location.reload();
+          }
+        });
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').then((reg) => {
+            reg.update().catch(() => {});
+          }).catch(() => {});
+        });
+      }
+
+      // Boot
+      renderQuickStrip();
+      renderBottomPanel();
+      renderPoiMarkers();
+      syncFirebase();
+      startGps(false);
+      setInterval(syncFirebase, 8000);
+    })();
+  </script>
+</body>
+</html>
