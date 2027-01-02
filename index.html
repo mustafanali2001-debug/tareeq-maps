@@ -41,9 +41,8 @@
       font-family: 'Vazirmatn', 'Noto Sans Arabic', system-ui, -apple-system, sans-serif;
       user-select: none; -webkit-user-select: none;
     }
-    #map {
-      position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1;
-    }
+    svg.ic { display: inline-block; vertical-align: middle; flex-shrink: 0; }
+    #map { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; }
     .maplibregl-ctrl-bottom-left, .maplibregl-ctrl-bottom-right {
       bottom: calc(var(--safe-bottom) + 2px) !important;
     }
@@ -83,7 +82,7 @@
     .icon-btn {
       width: 36px; height: 36px; border-radius: 50%; border: none;
       background: transparent; color: var(--text);
-      display: grid; place-items: center; cursor: pointer; font-size: 18px;
+      display: grid; place-items: center; cursor: pointer;
       flex-shrink: 0;
     }
     .icon-btn:active { background: rgba(255, 255, 255, 0.12); }
@@ -96,7 +95,7 @@
     .quick-strip::-webkit-scrollbar { display: none; }
     .q-pill {
       flex-shrink: 0; height: 36px; padding: 0 12px;
-      border-radius: 18px; border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 18px; border: 1px solid rgba(255, 255, 255, 0.16);
       background: var(--card); color: var(--text);
       display: inline-flex; align-items: center; gap: 6px;
       font-family: inherit; font-size: 12.5px; font-weight: 700;
@@ -136,28 +135,31 @@
     .nav-arrow {
       width: 44px; height: 44px; border-radius: 14px;
       background: rgba(0, 212, 255, 0.16); color: var(--cyan);
-      display: grid; place-items: center; font-size: 24px; flex-shrink: 0;
+      display: grid; place-items: center; flex-shrink: 0;
     }
     .nav-instr { font-size: 15px; font-weight: 800; line-height: 1.3; }
     .nav-dist { font-size: 12.5px; color: var(--cyan); font-weight: 700; margin-top: 2px; }
 
-    /* Right/Left Side Floating Buttons */
+    /* Side Floating Buttons */
     .fab-col {
       position: fixed;
       left: 12px;
-      bottom: calc(var(--safe-bottom) + 112px);
+      bottom: calc(var(--safe-bottom) + 114px);
       z-index: 18;
-      display: flex; flex-direction: column; gap: 9px;
+      display: flex; flex-direction: column; gap: 10px;
     }
     .fab {
-      width: 44px; height: 44px; border-radius: 14px;
-      background: var(--card); border: 1px solid var(--border);
-      color: var(--text); font-size: 20px;
+      width: 46px; height: 46px; border-radius: 15px;
+      background: var(--card); border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #E2E8F0;
       display: grid; place-items: center; cursor: pointer;
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.38);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.42);
+      transition: transform 0.12s ease, border-color 0.15s ease, color 0.15s ease;
     }
-    .fab:active { transform: scale(0.93); }
+    .fab:active { transform: scale(0.92); }
     .fab.active { border-color: var(--cyan); color: var(--cyan); }
+    .fab.report-fab { color: #FF7A45; border-color: rgba(255, 107, 53, 0.35); }
+    .fab.locate-fab { background: #111C33; }
 
     /* Center Crosshair Picker */
     .center-picker {
@@ -176,10 +178,6 @@
       padding: 4px 10px; font-size: 12px; font-weight: 800;
       margin-bottom: 4px; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
     }
-    .picker-pin {
-      font-size: 42px; line-height: 1;
-      filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.65));
-    }
 
     /* Bottom Dock */
     .bottom-dock {
@@ -193,17 +191,11 @@
       border-radius: 22px; padding: 12px 14px;
       box-shadow: 0 10px 28px rgba(0, 0, 0, 0.46);
     }
-    .hud-row {
-      display: flex; align-items: center; gap: 12px;
-    }
-    .speed-box {
-      text-align: center; min-width: 48px; line-height: 1.15;
-    }
+    .hud-row { display: flex; align-items: center; gap: 12px; }
+    .speed-box { text-align: center; min-width: 48px; line-height: 1.15; }
     .speed-val { font-size: 19px; font-weight: 800; }
     .speed-unit { font-size: 10.5px; color: var(--muted); }
-    .street-box {
-      flex: 1; min-width: 0;
-    }
+    .street-box { flex: 1; min-width: 0; }
     .street-name {
       font-size: 13.5px; font-weight: 700;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -244,7 +236,7 @@
       background: rgba(26, 115, 232, 0.28); border-color: #60A5FA; color: #BFDBFE;
     }
 
-    /* Dropped Pin Marker (Native MapLibre HTML Marker) */
+    /* Dropped Pin Marker */
     .dropped-pin-marker {
       display: flex; flex-direction: column; align-items: center;
       pointer-events: none;
@@ -268,11 +260,10 @@
 
     /* Place & Report Map Markers */
     .poi-marker {
-      width: 32px; height: 32px; border-radius: 50%;
-      border: 2.5px solid #FFFFFF;
-      display: grid; place-items: center;
-      font-size: 15px; cursor: pointer;
-      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
+      width: 34px; height: 34px; border-radius: 50%;
+      border: 2.5px solid #FFFFFF; color: #FFFFFF;
+      display: grid; place-items: center; cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.48);
     }
 
     /* Modal Sheet */
@@ -294,25 +285,25 @@
       background: rgba(255, 255, 255, 0.22); margin: 0 auto 14px;
     }
     .sheet-title {
-      font-size: 18px; font-weight: 800; margin: 0 0 12px;
-      display: flex; align-items: center; justify-content: space-between;
+      font-size: 17px; font-weight: 800; margin: 0 0 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
     }
-    .grid-2 {
-      display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px;
-    }
-    .grid-4 {
-      display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
-    }
+    .sheet-title-main { display: inline-flex; align-items: center; gap: 8px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; }
     .choice-card {
       background: rgba(255, 255, 255, 0.06);
       border: 1.5px solid rgba(255, 255, 255, 0.12);
       border-radius: 16px; padding: 11px 12px;
-      display: flex; align-items: center; gap: 9px;
+      display: flex; align-items: center; gap: 10px;
       color: var(--text); font-family: inherit; text-align: right;
       cursor: pointer;
     }
     .choice-card.selected {
       background: rgba(0, 212, 255, 0.16); border-color: var(--cyan);
+    }
+    .choice-ic {
+      width: 34px; height: 34px; border-radius: 11px;
+      display: grid; place-items: center; flex-shrink: 0;
     }
     .field-label {
       display: block; font-size: 12.5px; color: var(--muted);
@@ -328,7 +319,7 @@
     /* Popup Menu */
     .menu-popover {
       position: fixed; top: calc(var(--safe-top) + 60px); left: 16px;
-      z-index: 35; width: 210px;
+      z-index: 35; width: 224px;
       background: var(--card-solid); border: 1px solid var(--border);
       border-radius: 18px; padding: 6px;
       box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
@@ -364,14 +355,17 @@
   <div id="centerPicker" class="center-picker">
     <div class="picker-stack">
       <div class="picker-badge">حرّك الخريطة تحت الدبوس</div>
-      <div class="picker-pin">📍</div>
+      <svg class="dropped-pin-svg" viewBox="0 0 44 54" xmlns="http://www.w3.org/2000/svg">
+        <path d="M22 2C11.5 2 3 10.5 3 21c0 13.8 19 31 19 31s19-17.2 19-31C41 10.5 32.5 2 22 2z" fill="#F5C518" stroke="#FFFFFF" stroke-width="3"/>
+        <circle cx="22" cy="21" r="8" fill="#0E1525" stroke="#FFFFFF" stroke-width="2.5"/>
+      </svg>
     </div>
   </div>
 
   <!-- Top Bar & Quick Strip -->
   <div class="top-overlay">
     <div id="navBanner" class="nav-banner">
-      <div id="navArrow" class="nav-arrow">⬆️</div>
+      <div id="navArrow" class="nav-arrow"></div>
       <div style="flex:1; min-width:0;">
         <div id="navInstr" class="nav-instr">استمر للأمام</div>
         <div id="navDist" class="nav-dist">بعد 0 م</div>
@@ -380,10 +374,10 @@
 
     <div id="searchWrap">
       <div class="search-bar">
-        <button class="icon-btn" id="btnSearchGo" title="بحث">🔍</button>
+        <button class="icon-btn" id="btnSearchGo" title="بحث"></button>
         <input id="searchInput" type="search" placeholder="إلى أين؟ ابحث عن مدينة، شارع، أو مكان..." autocomplete="off" />
-        <button class="icon-btn" id="btnSearchClear" style="display:none;" title="مسح">✕</button>
-        <button class="icon-btn" id="btnMenu" title="القائمة">⋮</button>
+        <button class="icon-btn" id="btnSearchClear" style="display:none;" title="مسح"></button>
+        <button class="icon-btn" id="btnMenu" title="القائمة"></button>
       </div>
       <div class="quick-strip" style="margin-top:8px;" id="quickStrip"></div>
       <div id="searchResults" class="search-results" style="margin-top:8px;"></div>
@@ -392,21 +386,21 @@
 
   <!-- Dropdown Menu -->
   <div id="menuPopover" class="menu-popover">
-    <button class="menu-item" id="mInstall" style="display:none; color:#F5C518; font-weight:800;">📲 تثبيت التطبيق على الهاتف</button>
-    <button class="menu-item" id="mGovs">🇮🇶 محافظات العراق (18)</button>
-    <button class="menu-item" id="mLeaders">🏆 أبطال طريق (المتصدرون)</button>
-    <button class="menu-item" id="mSettings">⚙️ إعدادات السائق</button>
-    <button class="menu-item" id="mDialect">🗣️ اللهجة: عراقية</button>
-    <button class="menu-item" id="mResetIraq">🗺️ عرض العراق بالكامل</button>
-    <div style="padding:6px 12px; font-size:11px; color:#64748B; text-align:center;">طريق PWA v15</div>
+    <button class="menu-item" id="mInstall" style="display:none; color:#F5C518; font-weight:800;"></button>
+    <button class="menu-item" id="mGovs"></button>
+    <button class="menu-item" id="mLeaders"></button>
+    <button class="menu-item" id="mSettings"></button>
+    <button class="menu-item" id="mDialect"></button>
+    <button class="menu-item" id="mResetIraq"></button>
+    <div style="padding:6px 12px; font-size:11px; color:#64748B; text-align:center;">طريق PWA v16</div>
   </div>
 
   <!-- Floating Side Buttons -->
   <div class="fab-col">
-    <button class="fab" id="fabLayers" title="طبقات الخريطة">🗺️</button>
-    <button class="fab active" id="fabVoice" title="الصوت">🔊</button>
-    <button class="fab" id="fabReport" title="إضافة بلاغ">🚨</button>
-    <button class="fab" id="fabLocate" title="موقعي">🎯</button>
+    <button class="fab" id="fabLayers" title="طبقات الخريطة"></button>
+    <button class="fab active" id="fabVoice" title="الصوت"></button>
+    <button class="fab report-fab" id="fabReport" title="إضافة بلاغ"></button>
+    <button class="fab locate-fab" id="fabLocate" title="موقعي"></button>
   </div>
 
   <!-- Bottom Dynamic Panel -->
@@ -424,11 +418,60 @@
     (() => {
       'use strict';
 
-      const APP_VERSION = 'v15';
+      const APP_VERSION = 'v16';
       const DEFAULT_DB_URL = 'https://tareeq-maps-default-rtdb.firebaseio.com';
-      const IRAQ_CENTER = [43.6793, 33.2232]; // [lng, lat]
+      const IRAQ_CENTER = [43.6793, 33.2232];
 
-      // 18 Iraqi Governorates + Major Districts
+      // Crisp Flagship Inline SVG Icon Set (Lucide / Material Rounded style — zero emojis!)
+      const SVG_PATHS = {
+        search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+        close: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+        more: '<circle cx="12" cy="5" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.5" fill="currentColor" stroke="none"/>',
+        layers: '<polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 12 12 17 22 12"/><polyline points="2 17 12 22 22 17"/>',
+        volumeOn: '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>',
+        volumeOff: '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/>',
+        locate: '<circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/>',
+        alert: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><circle cx="12" cy="17" r="1" fill="currentColor" stroke="none"/>',
+        home: '<path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><polyline points="9 22 9 12 15 12 15 22"/>',
+        work: '<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/>',
+        addPin: '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><line x1="12" y1="7" x2="12" y2="13"/><line x1="9" y1="10" x2="15" y2="10"/>',
+        pin: '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
+        fuel: '<path d="M3 22V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v17"/><path d="M3 22h12"/><path d="M15 10h2a2 2 0 0 1 2 2v5a2 2 0 0 0 2 2 2 2 0 0 0 2-2V9l-3-3"/><rect x="6" y="7" width="6" height="4" rx="1"/>',
+        restaurant: '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>',
+        hospital: '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M12 8v8"/><path d="M8 12h8"/>',
+        pharmacy: '<path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><line x1="8.5" y1="8.5" x2="15.5" y2="15.5"/>',
+        payment: '<rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/><line x1="6" y1="15" x2="10" y2="15"/>',
+        shop: '<path d="M3 9l1.5-5h15L21 9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8"/>',
+        mosque: '<path d="M12 3c-2.5 2.2-5 4.5-5 8v9h10v-9c0-3.5-2.5-5.8-5-8Z"/><path d="M4 20h16"/><path d="M12 14v6"/>',
+        car: '<path d="M5 17H3v-5l2-5h14l2 5v5h-2"/><circle cx="7.5" cy="17.5" r="2"/><circle cx="16.5" cy="17.5" r="2"/><path d="M9.5 17.5h5"/>',
+        shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/>',
+        camera: '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z"/><circle cx="12" cy="13" r="3"/>',
+        police: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
+        closed: '<circle cx="12" cy="12" r="9"/><line x1="7" y1="12" x2="17" y2="12"/>',
+        nav: '<polygon points="3 11 22 2 13 21 11 13 3 11"/>',
+        arrowUp: '<path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>',
+        check: '<polyline points="20 6 9 17 4 12"/>',
+        thumbUp: '<path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2h0a3.13 3.13 0 0 1 3 3.88Z"/>',
+        thumbDown: '<path d="M17 14V2"/><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22h0a3.13 3.13 0 0 1-3-3.88Z"/>',
+        map: '<polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21 3 6"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/>',
+        sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
+        moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+        satellite: '<path d="M13 7 9 3 5 7l4 4"/><path d="m17 11 4 4-4 4-4-4"/><path d="m8 12 4 4 6-6-4-4Z"/><path d="m16 8 3-3"/><path d="M9 21a6 6 0 0 0-6-6"/>',
+        globe: '<circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
+        trophy: '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>',
+        settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>',
+        mic: '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/>',
+        download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
+        compass: '<circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>',
+        phone: '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/>',
+        city: '<path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/>'
+      };
+
+      function svgIc(name, size = 20, color = 'currentColor') {
+        const body = SVG_PATHS[name] || SVG_PATHS.pin;
+        return `<svg class="ic" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+      }
+
       const IRAQ_GOVS = [
         { name: 'بغداد', parent: 'العاصمة', lat: 33.3152, lng: 44.3661 },
         { name: 'البصرة', parent: 'جنوب العراق', lat: 30.5085, lng: 47.7804 },
@@ -458,32 +501,32 @@
       ];
 
       const PLACE_CATS = [
-        { id: 'fuel', label: 'محطة وقود', short: 'وقود', icon: '⛽', color: '#F59E0B', q: 'محطة وقود' },
-        { id: 'restaurant', label: 'مطعم / كافي', short: 'مطاعم', icon: '🍽️', color: '#EF4444', q: 'مطعم' },
-        { id: 'hospital', label: 'مستشفى / عيادة', short: 'مستشفيات', icon: '🏥', color: '#10B981', q: 'مستشفى' },
-        { id: 'pharmacy', label: 'صيدلية', short: 'صيدليات', icon: '💊', color: '#06B6D4', q: 'صيدلية' },
-        { id: 'payment', label: 'منفذ دفع / صيرفة', short: 'منافذ دفع', icon: '💳', color: '#F5C518', q: 'صيرفة' },
-        { id: 'shop', label: 'محل / تجاري', short: 'محلات', icon: '🏪', color: '#8B5CF6', q: 'سوق' },
-        { id: 'mosque', label: 'جامع / مسجد', short: 'جوامع', icon: '🕌', color: '#22C55E', q: 'جامع' },
-        { id: 'other', label: 'مكان آخر', short: 'أخرى', icon: '📍', color: '#3B82F6', q: '' }
+        { id: 'fuel', label: 'محطة وقود', short: 'وقود', icon: 'fuel', color: '#F59E0B', q: 'محطة وقود' },
+        { id: 'restaurant', label: 'مطعم / كافي', short: 'مطاعم', icon: 'restaurant', color: '#EF4444', q: 'مطعم' },
+        { id: 'hospital', label: 'مستشفى / عيادة', short: 'مستشفيات', icon: 'hospital', color: '#10B981', q: 'مستشفى' },
+        { id: 'pharmacy', label: 'صيدلية', short: 'صيدليات', icon: 'pharmacy', color: '#06B6D4', q: 'صيدلية' },
+        { id: 'payment', label: 'منفذ دفع / صيرفة', short: 'منافذ دفع', icon: 'payment', color: '#F5C518', q: 'صيرفة' },
+        { id: 'shop', label: 'محل / تجاري', short: 'محلات', icon: 'shop', color: '#8B5CF6', q: 'سوق' },
+        { id: 'mosque', label: 'جامع / مسجد', short: 'جوامع', icon: 'mosque', color: '#22C55E', q: 'جامع' },
+        { id: 'other', label: 'مكان آخر', short: 'أخرى', icon: 'pin', color: '#3B82F6', q: '' }
       ];
 
       const REPORT_TYPES = [
-        { id: 'traffic', label: 'ازدحام شديد', icon: '🚗', color: '#EF4444', speech: 'اكو ازدحام گدامك، خفف السرعة' },
-        { id: 'checkpoint', label: 'سيطرة / تفتيش', icon: '🚧', color: '#F59E0B', speech: 'اكو سيطرة تفتيش گدامك' },
-        { id: 'accident', label: 'حادث سير', icon: '💥', color: '#DC2626', speech: 'انتبه، اكو حادث على الطريق گدامك' },
-        { id: 'camera', label: 'كاميرا / رادار', icon: '📷', color: '#06B6D4', speech: 'اكو كاميرا سرعة گدامك، التزم بالسرعة' },
-        { id: 'police', label: 'شرطة مرور', icon: '👮', color: '#3B82F6', speech: 'شرطة مرور گدامك' },
-        { id: 'hazard', label: 'حفرة / خطر', icon: '⚠️', color: '#F97316', speech: 'انتبه، اكو خطر أو حفرة بالطريق' },
-        { id: 'closed', label: 'طريق مغلق', icon: '⛔', color: '#B91C1C', speech: 'الطريق گدامك مغلق' }
+        { id: 'traffic', label: 'ازدحام شديد', icon: 'car', color: '#EF4444', speech: 'اكو ازدحام گدامك، خفف السرعة' },
+        { id: 'checkpoint', label: 'سيطرة / تفتيش', icon: 'shield', color: '#F59E0B', speech: 'اكو سيطرة تفتيش گدامك' },
+        { id: 'accident', label: 'حادث سير', icon: 'alert', color: '#DC2626', speech: 'انتبه، اكو حادث على الطريق گدامك' },
+        { id: 'camera', label: 'كاميرا / رادار', icon: 'camera', color: '#06B6D4', speech: 'اكو كاميرا سرعة گدامك، التزم بالسرعة' },
+        { id: 'police', label: 'شرطة مرور', icon: 'police', color: '#3B82F6', speech: 'شرطة مرور گدامك' },
+        { id: 'hazard', label: 'حفرة / خطر', icon: 'alert', color: '#F97316', speech: 'انتبه، اكو خطر أو حفرة بالطريق' },
+        { id: 'closed', label: 'طريق مغلق', icon: 'closed', color: '#B91C1C', speech: 'الطريق گدامك مغلق' }
       ];
 
       const MAP_STYLES = {
-        streets: { name: 'شوارع (عربي)', sub: 'خريطة مفتوحة حديثة', icon: '🗺️', url: 'https://tiles.openfreemap.org/styles/liberty' },
-        bright: { name: 'فاتح واضح', sub: 'مثالي للنهار', icon: '☀️', url: 'https://tiles.openfreemap.org/styles/bright' },
-        dark: { name: 'الوضع الليلي', sub: 'مريح للقيادة ليلاً', icon: '🌙', url: 'https://tiles.openfreemap.org/styles/dark' },
+        streets: { name: 'شوارع (عربي)', sub: 'خريطة مفتوحة حديثة', icon: 'map', color: '#00D4FF', url: 'https://tiles.openfreemap.org/styles/liberty' },
+        bright: { name: 'فاتح واضح', sub: 'مثالي للنهار', icon: 'sun', color: '#F5C518', url: 'https://tiles.openfreemap.org/styles/bright' },
+        dark: { name: 'الوضع الليلي', sub: 'مريح للقيادة ليلاً', icon: 'moon', color: '#A78BFA', url: 'https://tiles.openfreemap.org/styles/dark' },
         satellite: {
-          name: 'قمر صناعي', sub: 'صور جوية واضحة', icon: '🛰️',
+          name: 'قمر صناعي', sub: 'صور جوية واضحة', icon: 'satellite', color: '#10B981',
           url: {
             version: 8,
             sources: {
@@ -499,14 +542,9 @@
         }
       };
 
-      // Persistent State
       function loadJson(key, fallback) {
-        try {
-          const raw = localStorage.getItem(key);
-          return raw ? JSON.parse(raw) : fallback;
-        } catch (_) {
-          return fallback;
-        }
+        try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; }
+        catch (_) { return fallback; }
       }
       function saveJson(key, val) {
         try { localStorage.setItem(key, JSON.stringify(val)); } catch (_) {}
@@ -530,19 +568,19 @@
         isLiveSync: false,
         hasGpsFix: false,
         followUser: true,
-        currentLoc: null, // { lat, lng }
+        currentLoc: null,
         speedKmh: 0,
         heading: 0,
-        streetLabel: 'خريطة العراق — اضغط 🎯 لتحديد موقعك',
+        streetLabel: 'خريطة العراق — اضغط زر الموقع لتحديد مكانك',
         lastGeoAt: 0,
         zoomingUntil: 0,
         pendingZoomToUser: false,
-        droppedPin: null, // { lat, lng, label }
+        droppedPin: null,
         pickingMode: false,
         routeOptions: [],
         selectedRoute: 0,
         activeRoute: null,
-        dest: null, // { lat, lng, name }
+        dest: null,
         stepIdx: 0,
         lastSpokenStep: -1,
         remainingKm: 0,
@@ -552,7 +590,24 @@
       };
       saveJson('tareeq_driver', state.driver);
 
-      // Enable RTL Arabic shaping plugin for MapLibre GL JS
+      // Hydrate Static UI SVG Icons
+      document.getElementById('navArrow').innerHTML = svgIc('arrowUp', 24, '#00D4FF');
+      document.getElementById('btnSearchGo').innerHTML = svgIc('search', 19, '#94A3B8');
+      document.getElementById('btnSearchClear').innerHTML = svgIc('close', 18, '#94A3B8');
+      document.getElementById('btnMenu').innerHTML = svgIc('more', 20, '#E2E8F0');
+      document.getElementById('fabLayers').innerHTML = svgIc('layers', 21);
+      document.getElementById('fabVoice').innerHTML = svgIc(state.voiceEnabled ? 'volumeOn' : 'volumeOff', 21);
+      document.getElementById('fabVoice').classList.toggle('active', state.voiceEnabled);
+      document.getElementById('fabReport').innerHTML = svgIc('alert', 21);
+      document.getElementById('fabLocate').innerHTML = svgIc('locate', 22);
+
+      document.getElementById('mInstall').innerHTML = `${svgIc('download', 17, '#F5C518')}<span>تثبيت التطبيق على الهاتف</span>`;
+      document.getElementById('mGovs').innerHTML = `${svgIc('city', 17, '#00D4FF')}<span>محافظات العراق (18)</span>`;
+      document.getElementById('mLeaders').innerHTML = `${svgIc('trophy', 17, '#F5C518')}<span>أبطال طريق (المتصدرون)</span>`;
+      document.getElementById('mSettings').innerHTML = `${svgIc('settings', 17, '#94A3B8')}<span>إعدادات السائق</span>`;
+      document.getElementById('mDialect').innerHTML = `${svgIc('mic', 17, '#10B981')}<span>${state.iraqiVoice ? 'اللهجة: عراقية' : 'اللهجة: فصحى'}</span>`;
+      document.getElementById('mResetIraq').innerHTML = `${svgIc('globe', 17, '#60A5FA')}<span>عرض العراق بالكامل</span>`;
+
       if (typeof maplibregl !== 'undefined' && maplibregl.setRTLTextPlugin) {
         try {
           maplibregl.setRTLTextPlugin(
@@ -562,7 +617,6 @@
         } catch (_) {}
       }
 
-      // Create MapLibre Map
       const map = new maplibregl.Map({
         container: 'map',
         style: MAP_STYLES[state.styleKey]?.url || MAP_STYLES.streets.url,
@@ -607,7 +661,7 @@
         updateLocateFab();
       });
 
-      // Native Touch Long-Press + Single-Tap Pin Drop (works 100% on Android Chrome!)
+      // Native Touch Long-Press ONLY (single tap only clears/closes)
       let lpTimer = null;
       let lpStart = null;
       let lpFired = false;
@@ -627,7 +681,7 @@
           const rect = mapEl.getBoundingClientRect();
           const ll = map.unproject([lpStart.x - rect.left, lpStart.y - rect.top]);
           lpFired = true;
-          if (navigator.vibrate) navigator.vibrate(25);
+          if (navigator.vibrate) navigator.vibrate(28);
           dropPinAt(ll.lat, ll.lng);
         }, 480);
       }, { passive: true });
@@ -670,7 +724,6 @@
         }
       });
 
-      // Helper: Distance in meters (Haversine)
       function distMeters(lat1, lng1, lat2, lng2) {
         const R = 6371000;
         const dLat = (lat2 - lat1) * Math.PI / 180;
@@ -704,7 +757,6 @@
         } catch (_) {}
       }
 
-      // Drop Pin on Map
       function makeTeardropPinEl() {
         const wrap = document.createElement('div');
         wrap.className = 'dropped-pin-marker';
@@ -746,7 +798,6 @@
         renderBottomPanel();
       }
 
-      // Reverse Geocode (Nominatim)
       async function reverseGeocode(lat, lng) {
         try {
           const r = await fetch(
@@ -856,7 +907,6 @@
         fab.classList.toggle('active', state.followUser && state.hasGpsFix);
       }
 
-      // Firebase Realtime Database Sync
       function cleanDbUrl() {
         return (state.dbUrl || DEFAULT_DB_URL).replace(/\/+$/, '');
       }
@@ -924,7 +974,7 @@
           const el = document.createElement('div');
           el.className = 'poi-marker';
           el.style.background = cat.color;
-          el.textContent = cat.icon;
+          el.innerHTML = svgIc(cat.icon, 16, '#FFFFFF');
           el.addEventListener('click', (ev) => {
             ev.stopPropagation();
             lastPoiTapAt = Date.now();
@@ -938,7 +988,7 @@
           const el = document.createElement('div');
           el.className = 'poi-marker';
           el.style.background = rt.color;
-          el.textContent = rt.icon;
+          el.innerHTML = svgIc(rt.icon, 16, '#FFFFFF');
           el.addEventListener('click', (ev) => {
             ev.stopPropagation();
             lastPoiTapAt = Date.now();
@@ -955,7 +1005,7 @@
             state.alertedIds.add(r.id);
             const rt = REPORT_TYPES.find((t) => t.id === r.type) || REPORT_TYPES[0];
             speak(state.iraqiVoice ? rt.speech : `تنبيه: ${rt.label} أمامك`);
-            toast(`${rt.icon} ${rt.label} قريب منك`);
+            toast(`تنبيه: ${rt.label} قريب منك`);
           }
         }
       }
@@ -965,7 +1015,7 @@
         document.getElementById('searchResults').classList.remove('open');
         clearDroppedPin();
         if (!state.currentLoc) {
-          toast('شغّل موقعك (🎯) أولاً لحساب المسار');
+          toast('شغّل موقعك أولاً لحساب المسار');
           startGps(true);
           return;
         }
@@ -1109,7 +1159,7 @@
           state.remainingMin = Math.max(1, (dDest / 1000) / 0.75);
           if (dDest < 35) {
             speak('لقد وصلت إلى وجهتك بالسلامة');
-            toast('🎉 وصلت إلى وجهتك بالسلامة');
+            toast('وصلت إلى وجهتك بالسلامة');
             cancelNav();
             return;
           }
@@ -1149,15 +1199,14 @@
         renderBottomPanel();
       }
 
-      // Quick Strip (Home, Work, Add Place, Iraqi Categories)
       function renderQuickStrip() {
         const el = document.getElementById('quickStrip');
         el.innerHTML = '';
 
-        function makePill(icon, label, cls, onClick, onLongPress) {
+        function makePill(iconName, iconColor, label, cls, onClick, onLongPress) {
           const b = document.createElement('button');
           b.className = `q-pill ${cls || ''}`;
-          b.innerHTML = `<span>${icon}</span><span>${label}</span>`;
+          b.innerHTML = `${svgIc(iconName, 16, iconColor)}<span>${label}</span>`;
           let t = null;
           let held = false;
           if (onLongPress) {
@@ -1172,9 +1221,9 @@
           el.appendChild(b);
         }
 
-        makePill('🏠', state.homeShortcut ? 'منزل' : 'أضف منزل', '', () => handleShortcut(true), () => saveShortcut(true));
-        makePill('💼', state.workShortcut ? 'عمل' : 'أضف عمل', '', () => handleShortcut(false), () => saveShortcut(false));
-        makePill('📍', 'أضف مكان', 'gold', () => {
+        makePill('home', '#F5C518', state.homeShortcut ? 'منزل' : 'أضف منزل', '', () => handleShortcut(true), () => saveShortcut(true));
+        makePill('work', '#00D4FF', state.workShortcut ? 'عمل' : 'أضف عمل', '', () => handleShortcut(false), () => saveShortcut(false));
+        makePill('addPin', '#0B101D', 'أضف مكان', 'gold', () => {
           clearDroppedPin();
           state.followUser = false;
           state.pickingMode = true;
@@ -1183,22 +1232,19 @@
         });
 
         for (const c of PLACE_CATS.slice(0, 5)) {
-          makePill(c.icon, c.short, '', () => searchByCategory(c));
+          makePill(c.icon, c.color, c.short, '', () => searchByCategory(c));
         }
       }
 
       function handleShortcut(isHome) {
         const sc = isHome ? state.homeShortcut : state.workShortcut;
-        if (sc) {
-          startNavigationTo(isHome ? 'المنزل' : 'العمل', sc.lat, sc.lng);
-        } else {
-          saveShortcut(isHome);
-        }
+        if (sc) startNavigationTo(isHome ? 'المنزل' : 'العمل', sc.lat, sc.lng);
+        else saveShortcut(isHome);
       }
 
       function saveShortcut(isHome) {
         if (!state.currentLoc) {
-          toast('شغّل موقعك (🎯) أولاً لحفظ الموقع');
+          toast('شغّل موقعك أولاً لحفظ الموقع');
           startGps(true);
           return;
         }
@@ -1209,7 +1255,6 @@
         toast(`تم حفظ موقعك الحالي كـ ${isHome ? 'منزل' : 'عمل'} (اضغط مطوّلاً لتغييره)`);
       }
 
-      // Search
       async function runSearch(query) {
         const q = (query || '').trim();
         const box = document.getElementById('searchResults');
@@ -1222,15 +1267,14 @@
         const items = [];
         for (const p of state.places) {
           if (p.name.includes(q) || (p.note && p.note.includes(q))) {
-            items.push({ title: `★ ${p.name}`, sub: 'مكان مجتمعي على طريق', lat: p.lat, lng: p.lng });
+            items.push({ title: p.name, sub: 'مكان مجتمعي على طريق', lat: p.lat, lng: p.lng, color: '#F5C518' });
           }
         }
         for (const g of IRAQ_GOVS) {
           if (g.name.includes(q) || g.parent.includes(q)) {
-            items.push({ title: g.name, sub: g.parent, lat: g.lat, lng: g.lng });
+            items.push({ title: g.name, sub: g.parent, lat: g.lat, lng: g.lng, color: '#00D4FF' });
           }
         }
-
         renderSearchResults(items);
 
         try {
@@ -1243,7 +1287,8 @@
                 title: row.name || row.display_name.split(',')[0],
                 sub: row.display_name,
                 lat: parseFloat(row.lat),
-                lng: parseFloat(row.lon)
+                lng: parseFloat(row.lon),
+                color: '#94A3B8'
               });
             }
             renderSearchResults(items);
@@ -1257,9 +1302,9 @@
         const items = state.places
           .filter((p) => p.category === cat.id)
           .map((p) => ({
-            title: `★ ${p.name}`,
+            title: p.name,
             sub: state.currentLoc ? `${cat.label} • ${formatDist(distMeters(state.currentLoc.lat, state.currentLoc.lng, p.lat, p.lng))}` : cat.label,
-            lat: p.lat, lng: p.lng
+            lat: p.lat, lng: p.lng, color: cat.color
           }));
         renderSearchResults(items);
         if (cat.q) await runSearch(cat.q);
@@ -1276,7 +1321,7 @@
         for (const it of items.slice(0, 10)) {
           const row = document.createElement('div');
           row.className = 'sr-item';
-          row.innerHTML = `<span style="font-size:18px;">📍</span><div style="min-width:0; flex:1;"><div class="sr-title">${escapeHtml(it.title)}</div><div class="sr-sub">${escapeHtml(it.sub || '')}</div></div>`;
+          row.innerHTML = `${svgIc('pin', 18, it.color || '#00D4FF')}<div style="min-width:0; flex:1;"><div class="sr-title">${escapeHtml(it.title)}</div><div class="sr-sub">${escapeHtml(it.sub || '')}</div></div>`;
           row.addEventListener('click', () => startNavigationTo(it.title, it.lat, it.lng));
           box.appendChild(row);
         }
@@ -1287,14 +1332,13 @@
         return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
       }
 
-      // Bottom Panel Rendering
       function renderBottomPanel() {
         const dock = document.getElementById('bottomDock');
 
         if (state.pickingMode) {
           dock.innerHTML = `<div class="panel">
             <div class="btn-row" style="margin-top:0;">
-              <button class="btn btn-gold btn-flex" id="btnPickConfirm">✅ تأكيد موقع الدبوس وإضافة المكان</button>
+              <button class="btn btn-gold btn-flex" id="btnPickConfirm">${svgIc('check', 18, '#0B101D')}<span>تأكيد موقع الدبوس وإضافة المكان</span></button>
               <button class="btn btn-ghost" id="btnPickCancel">إلغاء</button>
             </div>
           </div>`;
@@ -1318,10 +1362,13 @@
             `<button class="route-chip ${i === state.selectedRoute ? 'active' : ''}" data-ri="${i}">${Math.round(r.durationMin)} د • ${r.distanceKm.toFixed(1)} كم</button>`
           ).join('');
           dock.innerHTML = `<div class="panel">
-            <div class="street-name">📍 ${escapeHtml(state.dest?.name || 'الوجهة')}</div>
+            <div class="hud-row" style="gap:8px;">
+              ${svgIc('pin', 18, '#FF3B5C')}
+              <div class="street-name">${escapeHtml(state.dest?.name || 'الوجهة')}</div>
+            </div>
             <div class="chips-row">${chips}</div>
             <div class="btn-row">
-              <button class="btn btn-cyan btn-flex" id="btnGoNav">🧭 ابدأ الملاحة</button>
+              <button class="btn btn-cyan btn-flex" id="btnGoNav">${svgIc('nav', 17, '#FFFFFF')}<span>ابدأ الملاحة</span></button>
               <button class="btn btn-ghost" id="btnCancelNav">إلغاء</button>
             </div>
           </div>`;
@@ -1341,17 +1388,17 @@
           const pin = state.droppedPin;
           dock.innerHTML = `<div class="panel">
             <div class="hud-row">
-              <span style="font-size:22px;">📍</span>
+              ${svgIc('pin', 22, '#F5C518')}
               <div class="street-box">
                 <div class="street-name">نقطة محددة على الخريطة</div>
                 <div class="street-sub">${escapeHtml(pin.label)}</div>
               </div>
-              <button class="icon-btn" id="btnDropClose">✕</button>
+              <button class="icon-btn" id="btnDropClose">${svgIc('close', 18, '#94A3B8')}</button>
             </div>
             <div class="btn-row">
-              <button class="btn btn-cyan btn-flex" id="btnDropNav">🧭 الاتجاهات</button>
-              <button class="btn btn-gold btn-flex" id="btnDropAdd">➕ أضف مكان</button>
-              <button class="btn btn-orange" id="btnDropRep">🚨 بلاغ</button>
+              <button class="btn btn-cyan btn-flex" id="btnDropNav">${svgIc('nav', 16, '#FFFFFF')}<span>الاتجاهات</span></button>
+              <button class="btn btn-gold btn-flex" id="btnDropAdd">${svgIc('addPin', 16, '#0B101D')}<span>أضف مكان</span></button>
+              <button class="btn btn-orange" id="btnDropRep">${svgIc('alert', 16, '#FFFFFF')}<span>بلاغ</span></button>
             </div>
           </div>`;
           document.getElementById('btnDropClose').onclick = clearDroppedPin;
@@ -1376,36 +1423,33 @@
                 <span>${state.isLiveSync ? 'متصل حياً' : 'وضع محلي'} • ${state.places.length} مكان • ${state.reports.length} بلاغ</span>
               </div>
             </div>
-            ${nav ? '<button class="icon-btn" id="btnStopNav">✕</button>' : ''}
+            ${nav ? `<button class="icon-btn" id="btnStopNav">${svgIc('close', 19, '#E2E8F0')}</button>` : ''}
           </div>
         </div>`;
         const stopBtn = document.getElementById('btnStopNav');
         if (stopBtn) stopBtn.onclick = cancelNav;
       }
 
-      // Modals
       const backdrop = document.getElementById('modalBackdrop');
       const sheet = document.getElementById('modalSheet');
       function openModal(html) {
         sheet.innerHTML = `<div class="sheet-handle"></div>${html}`;
         backdrop.classList.add('open');
       }
-      function closeModal() {
-        backdrop.classList.remove('open');
-      }
+      function closeModal() { backdrop.classList.remove('open'); }
       backdrop.addEventListener('click', (e) => { if (e.target === backdrop) closeModal(); });
 
       function openAddPlaceModal(lat, lng) {
         let selectedCat = 'shop';
         const catsHtml = PLACE_CATS.map((c) =>
           `<button type="button" class="choice-card ${c.id === selectedCat ? 'selected' : ''}" data-cat="${c.id}">
-            <span style="font-size:20px;">${c.icon}</span>
+            <span class="choice-ic" style="background:${c.color}22;">${svgIc(c.icon, 18, c.color)}</span>
             <span style="font-size:12.5px; font-weight:700;">${c.label}</span>
           </button>`
         ).join('');
 
         openModal(`
-          <div class="sheet-title"><span>📍 أضف مكاناً للخريطة (+15 نقطة)</span></div>
+          <div class="sheet-title"><span class="sheet-title-main">${svgIc('addPin', 20, '#F5C518')}<span>أضف مكاناً للخريطة (+15 نقطة)</span></span></div>
           <div style="font-size:12px; color:#94A3B8; margin-bottom:10px;">الموقع: ${lat.toFixed(5)}, ${lng.toFixed(5)}</div>
           <div class="grid-2" id="catGrid">${catsHtml}</div>
           <label class="field-label">اسم المكان *</label>
@@ -1415,7 +1459,7 @@
           <label class="field-label">رقم الهاتف (اختياري)</label>
           <input id="plPhone" class="field-input" type="tel" placeholder="077..." />
           <div class="btn-row" style="margin-top:14px;">
-            <button class="btn btn-gold btn-flex" id="btnSavePlace">حفظ ونشر للجميع (+15 نقطة)</button>
+            <button class="btn btn-gold btn-flex" id="btnSavePlace">${svgIc('check', 17, '#0B101D')}<span>حفظ ونشر للجميع (+15 نقطة)</span></button>
           </div>
         `);
 
@@ -1465,13 +1509,13 @@
         const lng = customLng ?? state.currentLoc?.lng ?? map.getCenter().lng;
         const cards = REPORT_TYPES.map((t) =>
           `<button type="button" class="choice-card" data-rep="${t.id}">
-            <span style="font-size:22px;">${t.icon}</span>
+            <span class="choice-ic" style="background:${t.color}22;">${svgIc(t.icon, 18, t.color)}</span>
             <span style="font-size:13px; font-weight:700;">${t.label}</span>
           </button>`
         ).join('');
 
         openModal(`
-          <div class="sheet-title"><span>🚨 أضف بلاغ طريق (+10 نقاط)</span></div>
+          <div class="sheet-title"><span class="sheet-title-main">${svgIc('alert', 20, '#FF6B35')}<span>أضف بلاغ طريق (+10 نقاط)</span></span></div>
           <div class="grid-2">${cards}</div>
           <label class="field-label">ملاحظة قصيرة (اختياري)</label>
           <input id="repNote" class="field-input" placeholder="مثلاً: قرب الجسر أو السيطرة..." />
@@ -1516,16 +1560,16 @@
           : '';
         openModal(`
           <div class="hud-row" style="margin-bottom:12px;">
-            <div class="poi-marker" style="width:46px; height:46px; font-size:22px; background:${cat.color};">${cat.icon}</div>
+            <div class="poi-marker" style="width:46px; height:46px; background:${cat.color};">${svgIc(cat.icon, 22, '#FFFFFF')}</div>
             <div class="street-box">
               <div class="street-name" style="font-size:17px;">${escapeHtml(place.name)}</div>
               <div class="street-sub">${cat.label}${distTxt ? ' • يبعد ' + distTxt : ''} • أضافه ${escapeHtml(place.addedBy || 'سائق')}</div>
             </div>
           </div>
           ${place.note ? `<div style="color:#F5C518; font-size:13px; margin-bottom:6px;">${escapeHtml(place.note)}</div>` : ''}
-          ${place.phone ? `<div style="color:#CBD5E1; font-size:13px; margin-bottom:10px;">📞 ${escapeHtml(place.phone)}</div>` : ''}
+          ${place.phone ? `<div style="color:#CBD5E1; font-size:13px; margin-bottom:10px; display:flex; align-items:center; gap:6px;">${svgIc('phone', 15, '#00D4FF')}<span>${escapeHtml(place.phone)}</span></div>` : ''}
           <div class="btn-row">
-            <button class="btn btn-gold btn-flex" id="btnPlNav">🧭 الاتجاهات إلى هنا</button>
+            <button class="btn btn-gold btn-flex" id="btnPlNav">${svgIc('nav', 17, '#0B101D')}<span>الاتجاهات إلى هنا</span></button>
           </div>
         `);
         document.getElementById('btnPlNav').onclick = () => {
@@ -1537,7 +1581,7 @@
       function showReportDetails(r, rt) {
         openModal(`
           <div class="hud-row" style="margin-bottom:12px;">
-            <div class="poi-marker" style="width:46px; height:46px; font-size:22px; background:${rt.color};">${rt.icon}</div>
+            <div class="poi-marker" style="width:46px; height:46px; background:${rt.color};">${svgIc(rt.icon, 22, '#FFFFFF')}</div>
             <div class="street-box">
               <div class="street-name" style="font-size:17px;">${rt.label}</div>
               <div class="street-sub">تأكيدات: ${r.confirmCount || 1} • ${escapeHtml(r.reporterName || 'سائق طريق')}</div>
@@ -1545,8 +1589,8 @@
           </div>
           ${r.note ? `<div style="color:#00D4FF; font-size:13px; margin-bottom:10px;">${escapeHtml(r.note)}</div>` : ''}
           <div class="btn-row">
-            <button class="btn btn-green btn-flex" id="btnRepYes">👍 موجود (+3)</button>
-            <button class="btn btn-red btn-flex" id="btnRepNo">👎 راح (+3)</button>
+            <button class="btn btn-green btn-flex" id="btnRepYes">${svgIc('thumbUp', 16, '#FFFFFF')}<span>موجود (+3)</span></button>
+            <button class="btn btn-red btn-flex" id="btnRepNo">${svgIc('thumbDown', 16, '#FFFFFF')}<span>راح (+3)</span></button>
           </div>
         `);
         document.getElementById('btnRepYes').onclick = async () => {
@@ -1576,14 +1620,14 @@
       function openLayersModal() {
         const cards = Object.entries(MAP_STYLES).map(([k, s]) =>
           `<button type="button" class="choice-card ${state.styleKey === k ? 'selected' : ''}" data-st="${k}">
-            <span style="font-size:22px;">${s.icon}</span>
+            <span class="choice-ic" style="background:${s.color}22;">${svgIc(s.icon, 19, s.color)}</span>
             <div>
               <div style="font-size:13px; font-weight:800;">${s.name}</div>
               <div style="font-size:11px; color:#94A3B8;">${s.sub}</div>
             </div>
           </button>`
         ).join('');
-        openModal(`<div class="sheet-title"><span>🗺️ طبقات الخريطة</span></div><div class="grid-2">${cards}</div>`);
+        openModal(`<div class="sheet-title"><span class="sheet-title-main">${svgIc('layers', 20, '#00D4FF')}<span>طبقات الخريطة</span></span></div><div class="grid-2">${cards}</div>`);
         sheet.querySelectorAll('[data-st]').forEach((b) => {
           b.onclick = () => {
             state.styleKey = b.dataset.st;
@@ -1598,14 +1642,14 @@
       function openGovsModal() {
         const cards = IRAQ_GOVS.map((g, i) =>
           `<button type="button" class="choice-card" data-gi="${i}">
-            <span style="font-size:18px;">🏙️</span>
+            <span class="choice-ic" style="background:#00D4FF20;">${svgIc('city', 17, '#00D4FF')}</span>
             <div>
               <div style="font-size:13px; font-weight:800;">${g.name}</div>
               <div style="font-size:11px; color:#94A3B8;">${g.parent}</div>
             </div>
           </button>`
         ).join('');
-        openModal(`<div class="sheet-title"><span>🇮🇶 محافظات ومدن العراق</span></div><div class="grid-2">${cards}</div>`);
+        openModal(`<div class="sheet-title"><span class="sheet-title-main">${svgIc('globe', 20, '#00D4FF')}<span>محافظات ومدن العراق</span></span></div><div class="grid-2">${cards}</div>`);
         sheet.querySelectorAll('[data-gi]').forEach((b) => {
           b.onclick = () => {
             const g = IRAQ_GOVS[parseInt(b.dataset.gi, 10)];
@@ -1617,7 +1661,7 @@
       }
 
       async function openLeadersModal() {
-        openModal(`<div class="sheet-title"><span>🏆 أبطال طريق</span><span style="color:#00D4FF; font-size:14px;">${state.driver.points} نقطة</span></div><div id="ldList" style="color:#94A3B8; font-size:13px;">جاري التحميل...</div>`);
+        openModal(`<div class="sheet-title"><span class="sheet-title-main">${svgIc('trophy', 20, '#F5C518')}<span>أبطال طريق</span></span><span style="color:#00D4FF; font-size:14px;">${state.driver.points} نقطة</span></div><div id="ldList" style="color:#94A3B8; font-size:13px;">جاري التحميل...</div>`);
         let list = [state.driver];
         try {
           const r = await fetch(`${cleanDbUrl()}/drivers.json`);
@@ -1640,13 +1684,13 @@
 
       function openSettingsModal() {
         openModal(`
-          <div class="sheet-title"><span>⚙️ إعدادات السائق (${APP_VERSION})</span></div>
+          <div class="sheet-title"><span class="sheet-title-main">${svgIc('settings', 20, '#00D4FF')}<span>إعدادات السائق (${APP_VERSION})</span></span></div>
           <label class="field-label">اسمك على الخريطة</label>
           <input id="setDriverName" class="field-input" value="${escapeHtml(state.driver.name)}" />
           <label class="field-label">رابط Firebase Realtime Database</label>
           <input id="setDbUrl" class="field-input" dir="ltr" value="${escapeHtml(state.dbUrl)}" />
           <div class="btn-row" style="margin-top:14px;">
-            <button class="btn btn-cyan btn-flex" id="btnSaveSettings">حفظ الإعدادات</button>
+            <button class="btn btn-cyan btn-flex" id="btnSaveSettings">${svgIc('check', 17, '#FFFFFF')}<span>حفظ الإعدادات</span></button>
           </div>
         `);
         document.getElementById('btnSaveSettings').onclick = async () => {
@@ -1676,7 +1720,7 @@
       document.getElementById('mDialect').onclick = () => {
         state.iraqiVoice = !state.iraqiVoice;
         localStorage.setItem('tareeq_iraqi', state.iraqiVoice ? '1' : '0');
-        document.getElementById('mDialect').textContent = state.iraqiVoice ? '🗣️ اللهجة: عراقية' : '🗣️ اللهجة: فصحى';
+        document.getElementById('mDialect').innerHTML = `${svgIc('mic', 17, '#10B981')}<span>${state.iraqiVoice ? 'اللهجة: عراقية' : 'اللهجة: فصحى'}</span>`;
         closeMenu();
         toast(state.iraqiVoice ? 'تم تفعيل التنبيهات باللهجة العراقية' : 'تم تفعيل التنبيهات بالفصحى');
       };
@@ -1700,7 +1744,7 @@
         state.voiceEnabled = !state.voiceEnabled;
         localStorage.setItem('tareeq_voice', state.voiceEnabled ? '1' : '0');
         const b = document.getElementById('fabVoice');
-        b.textContent = state.voiceEnabled ? '🔊' : '🔇';
+        b.innerHTML = svgIc(state.voiceEnabled ? 'volumeOn' : 'volumeOff', 21);
         b.classList.toggle('active', state.voiceEnabled);
       };
       document.getElementById('fabReport').onclick = () => openReportModal();
@@ -1721,7 +1765,6 @@
         }
       };
 
-      // Auto-updating Service Worker Registration
       if ('serviceWorker' in navigator) {
         let refreshing = false;
         navigator.serviceWorker.addEventListener('controllerchange', () => {
